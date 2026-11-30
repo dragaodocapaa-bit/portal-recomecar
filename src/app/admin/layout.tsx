@@ -6,7 +6,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const { data: ac } = await s.sb.from("app_settings").select("value").eq("key", "accent_color").maybeSingle();
   const { count: pend } = await s.sb.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pendente");
   const nav: NavItem[] = [
-    { href: "/admin", label: "Visão geral", icon: "dash" }, { href: "/admin/aprovacoes", label: "Aprovações", icon: "ok", badge: pend || undefined }, { href: "/admin/membros", label: "Membros", icon: "users" }, { href: "/admin/familias", label: "Famílias", icon: "fam" },
+    { href: "/admin", label: "Visão geral", icon: "dash" }, { href: "/admin/aprovacoes", label: "Aprovações", icon: "ok", badge: pend || undefined }, { href: "/admin/membros", label: "Membros", icon: "users" },
     { href: "/admin/publicacoes", label: "Publicações", icon: "news" }, { href: "/admin/avisos", label: "Avisos", icon: "ann" }, { href: "/admin/agenda", label: "Agenda", icon: "cal" },
     { href: "/admin/aniversariantes", label: "Aniversários", icon: "cake" }, ...(s.canFinance ? [{ href: "/admin/financeiro", label: "Financeiro", icon: "wallet" }] : []),
     { href: "/admin/relatorios", label: "Relatórios", icon: "chart" }, { href: "/admin/configuracoes", label: "Config.", icon: "set" },

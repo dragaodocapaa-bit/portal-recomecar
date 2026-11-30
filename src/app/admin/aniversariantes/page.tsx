@@ -5,8 +5,7 @@ import { MONTHS, nowBrt } from "@/lib/utils";
 export default async function Page({ searchParams }: { searchParams: { mes?: string } }) {
   const { sb } = await requireAdmin(); const m = Math.min(12, Math.max(1, Number(searchParams.mes) || nowBrt().m));
   const { data } = await sb.from("profiles").select("full_name,avatar_url,birth_date,show_birthday,phone").eq("active", true).not("birth_date", "is", null);
-  const { data: fm } = await sb.from("family_members").select("full_name,birth_date,show_birthday,phone,profile_id,families(name)").is("profile_id", null).not("birth_date", "is", null);
-  const all = [...(data ?? []).map((p) => ({ name: p.full_name, avatar: p.avatar_url, bd: p.birth_date as string, shown: p.show_birthday, phone: p.phone, fam: "" })), ...(fm ?? []).map((p: any) => ({ name: p.full_name, avatar: null, bd: p.birth_date as string, shown: p.show_birthday, phone: p.phone, fam: p.families?.name ?? "" }))]
+  const all = [...(data ?? []).map((p) => ({ name: p.full_name, avatar: p.avatar_url, bd: p.birth_date as string, shown: p.show_birthday, phone: p.phone, fam: "" }))]
     .filter((x) => Number(x.bd.slice(5, 7)) === m).sort((a, b) => Number(a.bd.slice(8)) - Number(b.bd.slice(8)));
   return (
     <div className="space-y-5"><h1 className="text-3xl">Aniversariantes</h1>

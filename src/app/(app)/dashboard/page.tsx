@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Users, Contact, UserRound, CalendarDays, Megaphone, Pin } from "lucide-react";
+import { Users, CalendarDays, Pin } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { PostCarousel } from "@/components/PostCarousel";
 import { EventsCarousel } from "@/components/EventsCarousel";
@@ -38,8 +38,8 @@ export default async function Dashboard() {
         <p className="mt-1 max-w-xl text-ink/70">{welcome.data?.value}</p>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[[Users, "Membros", stats?.members], [Contact, "Famílias", stats?.families], [UserRound, "Pessoas cadastradas", stats?.family_people], [CalendarDays, "Próximos eventos", evts.data?.length ?? 0]].map(([I, l, v]: any) => (
+      <section className="grid grid-cols-2 gap-3">
+        {[[Users, "Membros", stats?.members], [CalendarDays, "Próximos eventos", evts.data?.length ?? 0]].map(([I, l, v]: any) => (
           <div key={l} className="card flex items-center gap-3 p-4"><span className="grid h-10 w-10 place-items-center rounded-xl bg-pine-soft text-pine"><I size={19} /></span><div><p className="font-display text-2xl leading-none">{v ?? 0}</p><p className="text-xs text-ink/60">{l}</p></div></div>))}
       </section>
 

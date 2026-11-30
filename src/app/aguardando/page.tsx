@@ -11,7 +11,7 @@ export default async function Page() {
     ? { title: "Conta desativada", text: "Seu acesso ao portal foi desativado. Fale com a secretaria da igreja para entender o que aconteceu." }
     : s.profile.status === "recusado"
       ? { title: "Cadastro não aprovado", text: "A administração não aprovou este cadastro. Se você acredita que houve um engano, fale com a secretaria da igreja." }
-      : { title: "Aguardando aprovação", text: `Olá, ${first}! Seu cadastro foi recebido e está em análise pela administração da igreja. Assim que for aprovado, o portal será liberado para você. Isso protege os dados das famílias.` };
+      : { title: "Aguardando aprovação", text: `Olá, ${first}! Seu cadastro foi recebido e está em análise pela administração da igreja. Assim que for aprovado, o portal será liberado para você. Isso protege os dados dos membros.` };
   const waiting = s.profile.active && s.profile.status !== "recusado";
   return (
     <AuthFrame title={t.title} subtitle={s.profile.email}>

@@ -16,7 +16,7 @@ function Form() {
     const fd = new FormData(e.currentTarget);
     const { error } = await supabaseBrowser().auth.signInWithPassword({ email: String(fd.get("email")).trim(), password: String(fd.get("password")) });
     setLoading(false);
-    if (error) return setErr(error.message.includes("Email not confirmed") ? "Seu acesso ainda não foi liberado. Confirme seu e-mail (veja sua caixa de entrada) ou, se você foi cadastrado por um familiar, aguarde ele confirmar o e-mail dele." : "E-mail ou senha incorretos.");
+    if (error) return setErr(error.message.includes("Email not confirmed") ? "Seu acesso ainda não foi liberado. Confirme seu e-mail (veja sua caixa de entrada)." : "E-mail ou senha incorretos.");
     router.push("/dashboard"); router.refresh();
   }
   return (

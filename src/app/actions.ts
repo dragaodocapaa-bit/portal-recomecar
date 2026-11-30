@@ -20,6 +20,7 @@ const dbErr = (error: { message: string } | null, msg = "Você não tem permiss�
 export async function updateProfile(fd: FormData) { return guard(async () => {
   const { sb, user } = await requireUser();
   const patch: Record<string, unknown> = { full_name: s(fd, "full_name"), phone: nz(s(fd, "phone")), birth_date: nz(s(fd, "birth_date")), address: nz(s(fd, "address")), cep: nz(s(fd, "cep")), city: nz(s(fd, "city")), state: nz(s(fd, "state").toUpperCase()), show_birthday: fd.get("show_birthday") === "on" };
+  if (["M", "F"].includes(s(fd, "gender"))) patch.gender = s(fd, "gender");
   if ((patch.full_name as string).length < 3) throw new Error("Informe seu nome completo.");
   const f = file(fd, "avatar"); if (f) patch.avatar_url = await uploadImage(sb, f, user.id, "avatars");
   const { error } = await sb.from("profiles").update(patch).eq("id", user.id); dbErr(error);
@@ -31,135 +32,37 @@ export async function changePassword(fd: FormData) { return guard(async () => {
   const { error } = await sb.auth.updateUser({ password: p }); if (error) throw new Error("Não foi possível alterar a senha. Entre novamente e tente de novo.");
 }); }
 
-// ---------- FAMÍLIA ----------
-const REL = ["Pai", "Mãe", "Filho", "Filha", "Cônjuge", "Outro"];
-export async function createFamily(fd: FormData) { return guard(async () => {
-  const { sb, user, profile, guardianFamily } = await requireUser(); if (guardianFamily) throw new Error("Você já é responsável por uma família.");
-  const { data: already } = await sb.from("family_members").select("id").eq("profile_id", user.id).limit(1); if (already?.length) throw new Error("Você já faz parte de uma família.");
-  const name = s(fd, "name"); if (name.length < 2) throw new Error("Informe o nome da família.");
-  const { data: fam, error } = await sb.from("families").insert({ name, guardian_id: user.id, phone: nz(s(fd, "phone")) ?? profile.phone, address: nz(s(fd, "address")) ?? profile.address }).select("id").single(); dbErr(error);
-  const { error: e2 } = await sb.from("family_members").insert({ family_id: fam!.id, profile_id: user.id, full_name: profile.full_name, birth_date: profile.birth_date, relationship: "Responsável", phone: profile.phone, email: profile.email }); dbErr(e2);
-  revalidatePath("/familia");
-}); }
-export async function updateFamily(fd: FormData) { return guard(async () => {
-  const { sb } = await requireUser(); const id = s(fd, "id");
-  const { error } = await sb.from("families").update({ name: s(fd, "name"), phone: nz(s(fd, "phone")), address: nz(s(fd, "address")) }).eq("id", id); dbErr(error);
-  revalidatePath("/familia"); revalidatePath("/admin/familias");
-}); }
+// ---------- CADASTRO PÚBLICO (individual; criança usa o e-mail do responsável) ----------
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export async function addFamilyMember(fd: FormData) { return guard(async () => {
-  const { sb, user, isAdmin } = await requireUser(); const rel = s(fd, "relationship"); if (!REL.includes(rel)) throw new Error("Escolha o grau de parentesco.");
-  const name = s(fd, "full_name"); if (name.length < 2) throw new Error("Informe o nome do integrante.");
-  const familyId = s(fd, "family_id"); const isChild = fd.get("is_child") === "on";
-  const { data: fam } = await sb.from("families").select("id,guardian_id").eq("id", familyId).maybeSingle();
-  if (!fam || (fam.guardian_id !== user.id && !isAdmin)) throw new Error("Você não tem permissão para adicionar integrantes nesta família.");
-  if (isChild) { // criança: sem e-mail nem senha, apenas identificada como criança
-    const { error } = await sb.from("family_members").insert({ family_id: familyId, full_name: name, birth_date: nz(s(fd, "birth_date")), relationship: rel, phone: nz(s(fd, "phone")), email: null, is_child: true }); dbErr(error);
-    revalidatePath("/familia"); revalidatePath("/admin/familias"); return;
-  }
-  const email = s(fd, "email").toLowerCase(); const password = s(fd, "password");
-  if (!EMAIL.test(email)) throw new Error("Informe um e-mail válido para o integrante."); if (password.length < 8) throw new Error("A senha do integrante precisa ter ao menos 8 caracteres.");
-  const adm = supabaseAdmin();
-  const { data: g } = await adm.auth.admin.getUserById(fam.guardian_id);
-  const { data: created, error } = await adm.auth.admin.createUser({
-    email, password, email_confirm: !!g?.user?.email_confirmed_at, // só confirmado se o responsável já confirmou o dele
-    user_metadata: { full_name: name, birth_date: s(fd, "birth_date"), phone: s(fd, "phone") },
-    app_metadata: { sponsor_id: fam.guardian_id, family_id: familyId, relationship: rel },
-  });
-  if (error || !created?.user) throw new Error(/regist|exist|already/i.test(error?.message ?? "") ? "Já existe uma conta com este e-mail." : "Não foi possível criar a conta do integrante.");
-  const { data: link } = await adm.from("family_members").select("id").eq("profile_id", created.user.id).eq("family_id", familyId).maybeSingle();
-  if (!link) { await adm.auth.admin.deleteUser(created.user.id); throw new Error("Não foi possível vincular o integrante à família."); }
-  revalidatePath("/familia"); revalidatePath("/admin/familias"); revalidatePath("/admin/aprovacoes");
-}); }
-export async function updateFamilyMember(fd: FormData) { return guard(async () => {
-  const { sb } = await requireUser();
-  const { error } = await sb.from("family_members").update({ full_name: s(fd, "full_name"), birth_date: nz(s(fd, "birth_date")), relationship: s(fd, "relationship"), phone: nz(s(fd, "phone")), email: nz(s(fd, "email").toLowerCase()), show_birthday: fd.get("show_birthday") === "on" }).eq("id", s(fd, "id")); dbErr(error);
-  revalidatePath("/familia"); revalidatePath("/admin/familias");
-}); }
-export async function removeFamilyMember(id: string) { return guard(async () => {
-  const { sb } = await requireUser();
-  const { data: m } = await sb.from("family_members").select("relationship").eq("id", id).maybeSingle();
-  if (m?.relationship === "Responsável") throw new Error("O responsável não pode ser removido. Altere o responsável antes.");
-  const { error } = await sb.from("family_members").delete().eq("id", id); dbErr(error);
-  revalidatePath("/familia"); revalidatePath("/admin/familias");
-}); }
-export async function changeGuardian(fd: FormData) { return guard(async () => {
-  const { sb } = await requireAdmin(); const fid = s(fd, "family_id"); const memberId = s(fd, "member_id");
-  const { data: m } = await sb.from("family_members").select("profile_id,family_id").eq("id", memberId).single();
-  if (!m?.profile_id || m.family_id !== fid) throw new Error("O novo responsável precisa ter conta vinculada à família.");
-  const { data: other } = await sb.from("families").select("id").eq("guardian_id", m.profile_id).neq("id", fid).maybeSingle();
-  if (other) throw new Error("Essa pessoa já é responsável por outra família.");
-  const { data: oldF } = await sb.from("families").select("guardian_id").eq("id", fid).single();
-  const { error } = await sb.from("families").update({ guardian_id: m.profile_id }).eq("id", fid); dbErr(error);
-  await sb.from("family_members").update({ relationship: "Outro" }).eq("family_id", fid).eq("profile_id", oldF!.guardian_id);
-  await sb.from("family_members").update({ relationship: "Responsável" }).eq("id", memberId);
-  revalidatePath("/admin/familias");
-}); }
-export async function deleteFamily(id: string) { return guard(async () => { const { sb } = await requireAdmin(); const { error } = await sb.from("families").delete().eq("id", id); dbErr(error); revalidatePath("/admin/familias"); return { redirect: "/admin/familias" }; }); }
-
-// ---------- CADASTRO COM FAMÍLIA (público) ----------
-type RegMember = { full_name: string; birth_date: string; relationship: string; phone: string; email: string; password: string; is_child: boolean };
-export type RegInput = { origin: string; guardian: { full_name: string; email: string; password: string; birth_date: string; phone: string; address: string; cep: string; city: string; state: string; avatar_url: string }; family: { name: string; phone: string; address: string }; members: RegMember[] };
-export async function registerAccount(input: RegInput): Promise<{ error?: string; ok?: boolean; signedIn?: boolean; warnings?: string[] }> {
+const CHILD_UNDER = 12; // menor de 12 anos = criança (0 a 11). Se quiser incluir 12 anos, troque para 13 aqui e "12 years" -> "13 years" na migration 0006.
+const isChild = (bd: string) => { const d = new Date(bd + "T12:00:00"); if (isNaN(+d)) return false; const lim = new Date(); lim.setFullYear(lim.getFullYear() - CHILD_UNDER); return d > lim; };
+export type RegInput = { origin: string; full_name: string; email: string; password: string; birth_date: string; gender: string; phone: string; address: string; cep: string; city: string; state: string; avatar_url: string };
+export async function registerAccount(i: RegInput): Promise<{ error?: string; signedIn?: boolean; loginEmail?: string; child?: boolean }> {
   try {
-    const g = input.guardian; const lim = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
-    if (lim(g.full_name, 150).length < 3 || !EMAIL.test(lim(g.email, 200)) || String(g.password ?? "").length < 8) throw new Error("Confira nome, e-mail e senha (mínimo 8 caracteres).");
-    if (lim(input.family.name, 120).length < 2) throw new Error("Informe o nome da família.");
-    const members = (input.members ?? []).filter((m) => lim(m.full_name, 150)).slice(0, 12);
-    const seen = new Set<string>([g.email.trim().toLowerCase()]);
-    for (const m of members) {
-      if (!REL.includes(m.relationship)) throw new Error(`Escolha o parentesco de ${m.full_name}.`);
-      if (m.is_child) continue;
-      const e = lim(m.email, 200).toLowerCase();
-      if (!EMAIL.test(e)) throw new Error(`Informe o e-mail de ${m.full_name} (ou marque como criança).`);
-      if (String(m.password ?? "").length < 8) throw new Error(`A senha de ${m.full_name} precisa ter ao menos 8 caracteres.`);
-      if (seen.has(e)) throw new Error("Há e-mails repetidos entre os integrantes.");
-      seen.add(e);
+    const lim = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
+    const name = lim(i.full_name, 150); const email = lim(i.email, 200).toLowerCase();
+    if (name.length < 3 || !EMAIL.test(email) || String(i.password ?? "").length < 8) throw new Error("Confira nome, e-mail e senha (mínimo 8 caracteres).");
+    if (!i.birth_date) throw new Error("Informe a data de nascimento.");
+    const child = isChild(i.birth_date);
+    if (!child && !["M", "F"].includes(i.gender)) throw new Error("Informe o sexo (masculino ou feminino).");
+    // Criança: o e-mail digitado é o do RESPONSÁVEL. Como o login exige e-mail único, a conta da criança usa um endereço
+    // "apelido" (responsavel+crianca-xxxx@provedor) que chega na mesma caixa de entrada do responsável.
+    let authEmail = email;
+    if (child) {
+      const [local, domain] = email.split("@"); const base = local.split("+")[0];
+      authEmail = `${base}+crianca-${Math.random().toString(36).slice(2, 7)}@${domain}`;
     }
-    const children = members.filter((m) => m.is_child).map((m) => ({ full_name: lim(m.full_name, 150), birth_date: m.birth_date, relationship: m.relationship, phone: "", email: "", is_child: true }));
-    const { data, error } = await supabaseServer().auth.signUp({ email: g.email.trim(), password: g.password, options: { emailRedirectTo: `${input.origin}/auth/callback`, data: {
-      full_name: lim(g.full_name, 150), birth_date: g.birth_date, phone: g.phone, address: g.address, cep: g.cep, city: g.city, state: g.state, avatar_url: g.avatar_url,
-      family: { name: lim(input.family.name, 120), phone: input.family.phone || g.phone, address: input.family.address || g.address, guardian_name: g.full_name, members: children } } } });
+    const { data, error } = await supabaseServer().auth.signUp({ email: authEmail, password: i.password, options: { emailRedirectTo: `${i.origin}/auth/callback`, data: {
+      full_name: name, birth_date: i.birth_date, gender: i.gender, phone: lim(i.phone, 30), address: lim(i.address, 200), cep: lim(i.cep, 12), city: lim(i.city, 100), state: lim(i.state, 2), avatar_url: i.avatar_url,
+      ...(child ? { guardian_email: email } : {}) } } });
     if (error) throw new Error(error.message.includes("registered") ? "Este e-mail já está cadastrado." : "Não foi possível criar a conta. Confira os dados.");
     const u = data.user; if (!u || (u.identities && u.identities.length === 0)) throw new Error("Este e-mail já está cadastrado.");
-    const warnings: string[] = []; const accounts = members.filter((m) => !m.is_child);
-    if (accounts.length) {
-      const adm = supabaseAdmin(); const { data: fam } = await adm.from("families").select("id").eq("guardian_id", u.id).maybeSingle();
-      for (const m of accounts) {
-        const email = lim(m.email, 200).toLowerCase();
-        const { data: c, error: e } = fam ? await adm.auth.admin.createUser({ email, password: m.password, email_confirm: !!u.email_confirmed_at,
-          user_metadata: { full_name: lim(m.full_name, 150), birth_date: m.birth_date, phone: lim(m.phone, 30) }, app_metadata: { sponsor_id: u.id, family_id: fam.id, relationship: m.relationship } })
-          : { data: null, error: { message: "família não criada" } };
-        if (e || !c?.user) { warnings.push(`${m.full_name}: ${/regist|exist|already/i.test(e?.message ?? "") ? "já existe conta com este e-mail" : "não foi possível criar a conta"}. Adicione depois em Família.`); continue; }
-        const { data: link } = await adm.from("family_members").select("id").eq("profile_id", c.user.id).maybeSingle();
-        if (!link) { await adm.auth.admin.deleteUser(c.user.id); warnings.push(`${m.full_name}: não foi possível vincular à família. Adicione depois em Família.`); }
-      }
-    }
-    return { ok: true, signedIn: !!data.session, warnings };
+    return { signedIn: !!data.session, loginEmail: authEmail, child };
   } catch (e: any) { return { error: e instanceof Error ? e.message : "Não foi possível concluir o cadastro." }; }
 }
 
-// ---------- PEDIDOS DE ENTRADA NA FAMÍLIA ----------
-type Rpc = { ok: boolean; error?: string; family_name?: string };
+type Rpc = { ok: boolean; error?: string };
 const rpcOk = (data: unknown, error: { message: string } | null) => { dbErr(error); const r = data as Rpc | null; if (!r?.ok) throw new Error(r?.error ?? "Não foi possível concluir a ação."); return r; };
-export async function requestJoinFamily(fd: FormData) { return guard(async () => {
-  const { sb } = await requireUser(); const code = s(fd, "code"); if (code.length < 6) throw new Error("Informe o código da família.");
-  const { data, error } = await sb.rpc("request_join_family", { p_code: code, p_relationship: s(fd, "relationship") });
-  rpcOk(data, error); revalidatePath("/familia");
-}); }
-export async function cancelJoinRequest(id: string) { return guard(async () => {
-  const { sb } = await requireUser(); const { data, error } = await sb.rpc("cancel_join_request", { p_id: id }); rpcOk(data, error); revalidatePath("/familia");
-}); }
-export async function respondJoinInvite(id: string, accept: boolean) { return guard(async () => {
-  const { sb } = await requireUser(); const { data, error } = await sb.rpc("respond_join_invite", { p_id: id, p_accept: accept }); rpcOk(data, error); revalidatePath("/familia");
-}); }
-export async function decideJoinRequest(id: string, approve: boolean) { return guard(async () => {
-  const { sb } = await requireUser(); const { data, error } = await sb.rpc("decide_join_request", { p_id: id, p_approve: approve }); rpcOk(data, error);
-  revalidatePath("/familia"); revalidatePath("/", "layout");
-}); }
-export async function regenerateJoinCode(familyId: string) { return guard(async () => {
-  const { sb } = await requireUser(); const { error } = await sb.rpc("regenerate_join_code", { p_family: familyId }); dbErr(error); revalidatePath("/familia");
-}); }
 
 // ---------- APROVAÇÃO DE CONTAS (ADMIN) ----------
 export async function setAccountStatus(id: string, status: "aprovado" | "recusado") { return guard(async () => {
@@ -215,24 +118,13 @@ export async function setMemberActive(id: string, active: boolean) { return guar
 }); }
 export async function adminUpdateMember(fd: FormData) { return guard(async () => {
   const { sb } = await requireAdmin();
-  const { error } = await sb.from("profiles").update({ full_name: s(fd, "full_name"), phone: nz(s(fd, "phone")), birth_date: nz(s(fd, "birth_date")), address: nz(s(fd, "address")), cep: nz(s(fd, "cep")), city: nz(s(fd, "city")), state: nz(s(fd, "state").toUpperCase()) }).eq("id", s(fd, "id")); dbErr(error);
+  const { error } = await sb.from("profiles").update({ full_name: s(fd, "full_name"), phone: nz(s(fd, "phone")), birth_date: nz(s(fd, "birth_date")), address: nz(s(fd, "address")), cep: nz(s(fd, "cep")), city: nz(s(fd, "city")), state: nz(s(fd, "state").toUpperCase()), gender: ["M", "F"].includes(s(fd, "gender")) ? s(fd, "gender") : null }).eq("id", s(fd, "id")); dbErr(error);
   revalidatePath("/admin/membros"); return { redirect: "/admin/membros" };
 }); }
-export async function linkMemberToFamily(fd: FormData) { return guard(async () => {
-  const { sb } = await requireAdmin(); const pid = s(fd, "profile_id"); const fid = s(fd, "family_id");
-  const { data: p } = await sb.from("profiles").select("full_name,birth_date,phone,email").eq("id", pid).single();
-  const { data: ex } = await sb.from("family_members").select("id").eq("family_id", fid).eq("profile_id", pid).maybeSingle();
-  if (ex) throw new Error("Essa pessoa já está nesta família.");
-  const { data: unl } = await sb.from("family_members").select("id").eq("family_id", fid).is("profile_id", null).ilike("email", p!.email).maybeSingle();
-  const rel = s(fd, "relationship") || "Outro";
-  const { error } = unl ? await sb.from("family_members").update({ profile_id: pid }).eq("id", unl.id) : await sb.from("family_members").insert({ family_id: fid, profile_id: pid, full_name: p!.full_name, birth_date: p!.birth_date, phone: p!.phone, email: p!.email, relationship: REL.includes(rel) ? rel : "Outro" }); dbErr(error);
-  revalidatePath("/admin/familias"); revalidatePath("/admin/membros");
-}); }
-
 export async function deleteAccount(id: string) { return guard(async () => {
   const { sb, user } = await requireAdmin(); if (id === user.id) throw new Error("Você não pode excluir a própria conta.");
   const { data, error } = await sb.rpc("admin_delete_account", { p_id: id }); rpcOk(data, error);
-  revalidatePath("/admin/membros"); revalidatePath("/admin/aprovacoes"); revalidatePath("/admin/familias"); revalidatePath("/admin");
+  revalidatePath("/admin/membros"); revalidatePath("/admin/aprovacoes"); revalidatePath("/admin");
 }); }
 
 // ---------- ADMINISTRADORES / CONFIG ----------
