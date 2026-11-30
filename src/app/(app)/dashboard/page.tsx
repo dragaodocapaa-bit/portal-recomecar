@@ -7,7 +7,7 @@ import { Avatar, Empty } from "@/components/ui";
 import { fmtDate, fmtTime, MONTHS, nowBrt } from "@/lib/utils";
 
 export default async function Dashboard() {
-  const { sb, profile } = await requireUser();
+  const { sb, profile, isAdmin } = await requireUser();
   const now = new Date().toISOString(); const m = nowBrt().m;
   const [posts, anns, evts, bd, st, welcome] = await Promise.all([
     sb.from("posts").select("*").lte("published_at", now).order("featured", { ascending: false }).order("published_at", { ascending: false }).limit(9),
@@ -39,7 +39,7 @@ export default async function Dashboard() {
       </section>
 
       <section className="grid grid-cols-2 gap-3">
-        {[[Users, "Membros", stats?.members], [CalendarDays, "Próximos eventos", evts.data?.length ?? 0]].map(([I, l, v]: any) => (
+        {[...(isAdmin ? [[Users, "Membros", stats?.members]] : []), [CalendarDays, "Próximos eventos", evts.data?.length ?? 0]].map(([I, l, v]: any) => (
           <div key={l} className="card flex items-center gap-3 p-4"><span className="grid h-10 w-10 place-items-center rounded-xl bg-pine-soft text-pine"><I size={19} /></span><div><p className="font-display text-2xl leading-none">{v ?? 0}</p><p className="text-xs text-ink/60">{l}</p></div></div>))}
       </section>
 

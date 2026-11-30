@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { accentStyle } from "@/lib/utils";
 import { Shell, type NavItem } from "@/components/Shell";
+import { WelcomeIntro } from "@/components/WelcomeIntro";
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const s = await requireUser();
   const { data: rows } = await s.sb.from("app_settings").select("key,value");
@@ -13,5 +14,5 @@ export default async function Layout({ children }: { children: React.ReactNode }
     { href: "/aniversariantes", label: "Aniversários", icon: "cake" },
     { href: "/perfil", label: "Perfil", icon: "user" },
   ];
-  return <div style={accentStyle(get("accent_color"))}><Shell area="member" nav={nav} isAdmin={s.isAdmin} churchName={set?.value ?? "Recomeçar Church"} user={{ id: s.user.id, name: s.profile.full_name, email: s.profile.email, avatar: s.profile.avatar_url }}>{children}</Shell></div>;
+  return <div style={accentStyle(get("accent_color"))}><Shell area="member" nav={nav} isAdmin={s.isAdmin} churchName={set?.value ?? "Recomeçar Church"} user={{ id: s.user.id, name: s.profile.full_name, email: s.profile.email, avatar: s.profile.avatar_url }}>{children}</Shell><WelcomeIntro name={s.profile.full_name.split(" ")[0]} /></div>;
 }
