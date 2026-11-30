@@ -1,0 +1,38 @@
+# Recomeçar Church — Portal de membros
+
+Next.js 14 (App Router) + TypeScript + Tailwind + Supabase (Auth, Postgres, Storage, RLS).
+
+## 1. Subir o projeto
+1. Crie um projeto em supabase.com.
+2. No **SQL Editor**, rode `supabase/migrations/0001_schema.sql` e depois `0003_seguranca_aprovacoes.sql` (projeto novo).
+   **Banco que já foi criado com a versão antiga?** Rode só `supabase/migrations/0002_fix_notify_and_theme.sql` (corrige o erro ao criar eventos/publicações e troca a cor de destaque para cinza). Pode rodar mais de uma vez.
+   **Em qualquer banco (novo ou antigo), rode também `0003_seguranca_aprovacoes.sql` `0004_excluir_conta.sql` (exclusão de contas pelo admin) e `0005_integrantes_com_conta.sql` (integrantes com e-mail/senha e crianças)**. A 0005 exige a variável `SUPABASE_SERVICE_ROLE_KEY` (Settings → API → service_role) no servidor/Vercel, **sem** prefixo NEXT_PUBLIC: corrige a brecha de vínculo a famílias de terceiros, cria a aprovação de contas novas e os pedidos de entrada em família. Contas já existentes continuam aprovadas.
+3. Defina o **administrador principal** (rode no SQL Editor, com o e-mail real):
+   `insert into public.bootstrap_admin(email) values ('seu-email@igreja.com');`
+   Ao criar a conta com esse e-mail e **confirmá-lo**, o acesso admin (com financeiro e gestão de admins) é liberado pelo banco. Se a conta já existir e estiver confirmada, rode antes: `select public.grant_bootstrap_admin(id, email, email_confirmed_at) from auth.users where lower(email)=lower('seu-email@igreja.com');` como dono do banco.
+4. Em **Authentication → Providers → Email**: mantenha "Confirm email" LIGADO (a segurança do admin por e-mail depende disso).
+5. Em **Authentication → URL Configuration**: Site URL = URL do site; Redirect URLs: `https://SEU-SITE/auth/callback` e `http://localhost:3000/auth/callback`.
+6. Copie `.env.example` para `.env.local` e preencha URL e anon key (Settings → API).
+7. `npm install` e `npm run dev`. Em produção: Vercel, com as mesmas variáveis de ambiente.
+
+## 2. Logo e cores
+A logo já está aplicada: `public/logo.png` (branca, fundos escuros), `public/logo-dark.png` (preta, fundos claros) e o ícone da aba em `src/app/icon.png`. Para trocar, substitua esses arquivos mantendo os nomes. O tema usa preto, branco e cinza (paleta em `tailwind.config.ts`); a cor de destaque (cinza) pode ser alterada em Admin → Configurações.
+
+## 3. Segurança (resumo)
+- Admin/financeiro: tabela `admin_permissions` + funções `is_admin()`, `has_finance()` no banco, usadas nas policies RLS. Páginas e ações também validam no servidor (`requireAdmin`, `requireFinance`).
+- Famílias isoladas por RLS (`in_family`, `is_guardian_of`). Aniversariantes via função que só expõe nome, foto, dia e família de quem permitiu.
+- Auditoria automática (`audit_logs`) de publicações, avisos, eventos, finanças, famílias, perfis e permissões.
+- Fotos ficam em buckets públicos com nome aleatório (não listáveis). Para LGPD mais rígida, torne `avatars` privado e use URLs assinadas.
+- Cadastro: a família é criada no banco (trigger) a partir dos dados do formulário. Toda conta nova fica **pendente** até um admin aprovar (Admin → Aprovações); pendente não lê nada, nem pela API (RLS com `is_approved()`).
+- Entrada em família: ninguém é vinculado sozinho. A pessoa (com conta aprovada) pede com o **código da família** e o **responsável aprova ou recusa**. Integrante pré-cadastrado com e-mail gera um convite que a própria pessoa confirma e o responsável aprova. Só o banco grava vínculos (funções `request_join_family`, `decide_join_request`), e um trigger (`guard_family_member`) impede alterar `profile_id` pela API.
+
+## 4. Roteiro de testes (faça antes de abrir para a igreja)
+1. Cadastrar a conta do admin principal → confirmar e-mail → ver o botão "Painel administrativo".
+2. Cadastrar um membro comum (sem família) e abrir `/admin` → deve voltar ao dashboard. Abrir `/admin/financeiro` → bloqueado.
+3. Cadastrar um responsável com família e 2 integrantes (um com e-mail). Aprovar as contas em Admin → Aprovações. Cadastrar e aprovar a conta desse e-mail → ela recebe um convite em Família; confirmar → o responsável vê o pedido e aprova → vinculada (sem duplicar).
+3b. Cadastrar conta nova e abrir `/dashboard` → deve ir para "Aguardando aprovação". Teste da brecha: logado como responsável, via API tentar `insert`/`update` em `family_members` com `profile_id` de outra pessoa → deve falhar.
+4. Cadastrar uma segunda família. Logado como a 1ª, tentar ver `/familia` → só aparece a própria. No SQL Editor, simule: `select * from family_members` como usuário autenticado deve retornar só os da própria família.
+5. Admin: publicar post com imagem, aviso urgente fixado, evento semanal repetido; conferir no dashboard/agenda do membro e o sino de notificações.
+6. Admin: dar permissão financeira a outro admin e retirá-la; conferir que o menu some e o acesso é negado.
+7. Financeiro: lançar receita/despesa, filtrar período, exportar Excel e PDF.
+8. Recuperar senha e alterar senha pelo perfil.
