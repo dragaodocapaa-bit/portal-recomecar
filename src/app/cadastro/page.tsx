@@ -12,7 +12,7 @@ const REL = ["Cônjuge", "Pai", "Mãe", "Filho", "Filha", "Outro"];
 const empty = (): Mem => ({ full_name: "", birth_date: "", relationship: "Filho", phone: "", email: "", password: "", is_child: false });
 
 export default function Page() {
-  const router = useRouter(); const sb = supabaseBrowser();
+  const router = useRouter();
   const [step, setStep] = useState(1); const [err, setErr] = useState(""); const [loading, setLoading] = useState(false); const [done, setDone] = useState(false); const [warn, setWarn] = useState<string[]>([]);
   const [p, setP] = useState({ full_name: "", email: "", password: "", birth_date: "", phone: "", address: "", cep: "", city: "", state: "" });
   const [file, setFile] = useState<File | null>(null);
@@ -29,6 +29,7 @@ export default function Page() {
   async function finish(familyChoice: boolean) {
     setErr(""); setLoading(true);
     try {
+      const sb = supabaseBrowser();
       let avatar_url = "";
       if (file) {
         if (file.size > 2 * 1024 * 1024) throw new Error("A foto deve ter no máximo 2 MB.");
