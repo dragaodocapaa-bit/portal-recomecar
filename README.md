@@ -6,6 +6,7 @@ Next.js 14 (App Router) + TypeScript + Tailwind + Supabase (Auth, Postgres, Stor
 1. Crie um projeto em supabase.com.
 2. No **SQL Editor**, rode `supabase/migrations/0001_schema.sql` e depois `0003_seguranca_aprovacoes.sql` (projeto novo).
    **Banco que já foi criado com a versão antiga?** Rode só `supabase/migrations/0002_fix_notify_and_theme.sql` (corrige o erro ao criar eventos/publicações e troca a cor de destaque para cinza). Pode rodar mais de uma vez.
+   **Rode também a `0007_link_de_compartilhamento.sql`** (link público de publicações, avisos e eventos).
    **Rode também a `0006_sem_familia_crianca_contagem.sql`**: remove o cadastro de família do fluxo, cria os campos de sexo e e-mail do responsável (criança) e a contagem de homens/mulheres/crianças para o admin. Não apaga dados antigos de família.
    **Em qualquer banco (novo ou antigo), rode também `0003_seguranca_aprovacoes.sql` `0004_excluir_conta.sql` (exclusão de contas pelo admin) e `0005_integrantes_com_conta.sql` (integrantes com e-mail/senha e crianças)**. A 0005 exige a variável `SUPABASE_SERVICE_ROLE_KEY` (Settings → API → service_role) no servidor/Vercel, **sem** prefixo NEXT_PUBLIC: corrige a brecha de vínculo a famílias de terceiros, cria a aprovação de contas novas e os pedidos de entrada em família. Contas já existentes continuam aprovadas.
 3. Defina o **administrador principal** (rode no SQL Editor, com o e-mail real):
@@ -44,3 +45,8 @@ A logo já está aplicada: `public/logo.png` (branca, fundos escuros), `public/l
 - **Criança** = menor de 12 anos (decidido pelo banco, pela data de nascimento). No cadastro, o e-mail informado passa a ser o do responsável (pode ser o mesmo de uma conta que ele já tenha). Como o login exige e-mail único, a conta da criança usa um endereço "apelido" `responsavel+crianca-xxxxx@provedor`, que chega na caixa de entrada do responsável. O e-mail real do responsável fica salvo em `profiles.guardian_email`.
 - Contagem de homens, mulheres e crianças: Admin → Visão geral (só administradores; função `church_counts`). Quem não informou o sexo aparece como "sem sexo informado" no total; edite em Admin → Membros.
 - E-mails de confirmação/recuperação são enviados pelo SMTP configurado no Supabase (Brevo): nada no código precisa mudar.
+
+## 6. Link de compartilhamento (0007)
+- Toda publicação, aviso e evento tem um link público `/c/<código>` que abre **sem login**, com prévia (imagem, título e descrição) ao colar no WhatsApp.
+- No painel admin, cada item tem os botões **Copiar link** e **WhatsApp**, e o campo **Quem pode ver**: *Todos os membros* (aparece no portal e notifica) ou *Somente com o link* (escondido dos membros, sem notificação).
+- O link continua funcionando mesmo quando o item é para todos os membros. Para desativar um link, exclua o item.

@@ -10,9 +10,9 @@ export default async function Dashboard() {
   const { sb, profile, isAdmin } = await requireUser();
   const now = new Date().toISOString(); const m = nowBrt().m;
   const [posts, anns, evts, bd, st, welcome] = await Promise.all([
-    sb.from("posts").select("*").lte("published_at", now).order("featured", { ascending: false }).order("published_at", { ascending: false }).limit(9),
-    sb.from("announcements").select("*").lte("published_at", now).or(`expires_at.is.null,expires_at.gt.${now}`).order("pinned", { ascending: false }).order("published_at", { ascending: false }).limit(5),
-    sb.from("events").select("*").gte("starts_at", now).neq("status", "cancelado").order("starts_at").limit(8),
+    sb.from("posts").select("*").eq("visibility", "membros").lte("published_at", now).order("featured", { ascending: false }).order("published_at", { ascending: false }).limit(9),
+    sb.from("announcements").select("*").eq("visibility", "membros").lte("published_at", now).or(`expires_at.is.null,expires_at.gt.${now}`).order("pinned", { ascending: false }).order("published_at", { ascending: false }).limit(5),
+    sb.from("events").select("*").eq("visibility", "membros").gte("starts_at", now).neq("status", "cancelado").order("starts_at").limit(8),
     sb.rpc("birthdays", { p_month: m }),
     sb.rpc("church_stats"),
     sb.from("app_settings").select("value").eq("key", "welcome_message").maybeSingle(),

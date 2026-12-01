@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { ActionForm, Submit, ConfirmButton, Empty } from "@/components/ui";
-import { Field, Check, Header } from "@/components/AdminBits";
+import { Field, Check, Header, VisibilityField } from "@/components/AdminBits";
+import { ShareButtons } from "@/components/ShareButtons";
 import { savePost, deletePost } from "@/app/actions";
 import { fmtDate, isoToBrtInput } from "@/lib/utils";
 /* eslint-disable @next/next/no-img-element */
@@ -25,6 +26,7 @@ export default async function Page({ searchParams: sp }: { searchParams: { novo?
             <Field label="Horário"><input type="time" name="event_time" defaultValue={cur?.event_time?.slice(0, 5) ?? ""} className="input" /></Field>
             <Field label="Texto do botão (opcional)"><input name="cta_label" defaultValue={cur?.cta_label ?? ""} placeholder="Quero participar" className="input" /></Field>
             <Field label="Link do botão (opcional)"><input type="url" name="cta_url" defaultValue={cur?.cta_url ?? ""} placeholder="https://" className="input" /></Field>
+            <VisibilityField def={cur?.visibility} />
             <Check name="featured" label="Destacar no topo do dashboard" def={cur?.featured} />
             <div className="sm:col-span-2"><Submit>{cur ? "Salvar alterações" : "Publicar"}</Submit></div>
           </ActionForm></section>)}
@@ -32,7 +34,8 @@ export default async function Page({ searchParams: sp }: { searchParams: { novo?
         <ul className="card divide-y divide-line">{data!.map((p) => { const sched = new Date(p.published_at) > new Date(); return (
           <li key={p.id} className="flex flex-wrap items-center gap-3 p-4">
             {p.cover_url ? <img src={p.cover_url} alt="" className="h-14 w-20 rounded-lg object-cover" /> : <div className="h-14 w-20 rounded-lg bg-pine-soft" />}
-            <div className="min-w-0 flex-1"><p className="truncate font-semibold">{p.title}</p><p className="text-sm text-ink/60">{p.category} · {fmtDate(p.published_at)} {sched && <span className="chip !bg-dawn/25 !text-ink">Agendada</span>} {p.featured && <span className="chip">Destaque</span>}</p></div>
+            <div className="min-w-0 flex-1"><p className="truncate font-semibold">{p.title}</p><p className="text-sm text-ink/60">{p.category} · {fmtDate(p.published_at)} {sched && <span className="chip !bg-dawn/25 !text-ink">Agendada</span>} {p.featured && <span className="chip">Destaque</span>} {p.visibility === "link" && <span className="chip">Só com o link</span>}</p></div>
+            <ShareButtons token={p.share_token} title={p.title} />
             <Link href={`/admin/publicacoes?edit=${p.id}`} className="btn-ghost !py-2">Editar</Link><ConfirmButton action={deletePost.bind(null, p.id)} label="Excluir" message="Excluir esta publicação? Ela sairá do dashboard de todos." /></li>); })}</ul>}
     </div>);
 }

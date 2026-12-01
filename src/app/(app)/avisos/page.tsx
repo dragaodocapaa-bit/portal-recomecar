@@ -5,7 +5,7 @@ import { fmtDate } from "@/lib/utils";
 /* eslint-disable @next/next/no-img-element */
 export default async function Page({ searchParams }: { searchParams: { cat?: string } }) {
   const { sb } = await requireUser(); const now = new Date().toISOString();
-  let q = sb.from("announcements").select("*").lte("published_at", now).or(`expires_at.is.null,expires_at.gt.${now}`).order("pinned", { ascending: false }).order("published_at", { ascending: false });
+  let q = sb.from("announcements").select("*").eq("visibility", "membros").lte("published_at", now).or(`expires_at.is.null,expires_at.gt.${now}`).order("pinned", { ascending: false }).order("published_at", { ascending: false });
   if (searchParams.cat) q = q.eq("category", searchParams.cat);
   const { data } = await q; const cats = ["Importante", "Geral", "Ministério", "Programação", "Reuniões", "Informações"];
   return (
