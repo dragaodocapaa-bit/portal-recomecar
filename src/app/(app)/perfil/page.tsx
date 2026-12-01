@@ -1,14 +1,14 @@
 import { requireUser } from "@/lib/auth";
-import { ActionForm, Submit, Avatar } from "@/components/ui";
+import { ActionForm, Submit, Avatar, ChildBadge } from "@/components/ui";
 import { updateProfile, changePassword } from "@/app/actions";
-import { fmtDate } from "@/lib/utils";
+import { fmtDate, isChildProfile } from "@/lib/utils";
 export default async function Page() {
   const { profile: p, isAdmin } = await requireUser();
   return (
     <div className="space-y-6">
       <div className="card flex items-center gap-4 p-5"><Avatar src={p.avatar_url} name={p.full_name} size={80} />
-        <div className="min-w-0"><h1 className="truncate text-3xl">{p.full_name}</h1><p className="text-sm text-ink/60">{p.email}</p>
-          <p className="mt-1 flex flex-wrap gap-2 text-xs"><span className="chip">{isAdmin ? "Administrador" : "Membro"}</span>{p.guardian_email && <span className="chip">Criança · responsável: {p.guardian_email}</span>}<span className="text-ink/50">Cadastro em {fmtDate(p.created_at)}</span></p></div></div>
+        <div className="min-w-0"><h1 className="truncate text-3xl">{isChildProfile(p) && <ChildBadge />}{p.full_name}</h1><p className="text-sm text-ink/60">{p.email}</p>
+          <p className="mt-1 flex flex-wrap gap-2 text-xs"><span className="chip">{isAdmin ? "Administrador" : "Membro"}</span>{p.guardian_email && <span className="chip">Responsável: {p.guardian_email}</span>}<span className="text-ink/50">Cadastro em {fmtDate(p.created_at)}</span></p></div></div>
       <section className="card p-5"><h2 className="mb-3 text-xl">Meus dados</h2>
         <ActionForm action={updateProfile} success="Perfil atualizado" className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2"><label className="label">Nome completo</label><input name="full_name" required minLength={3} defaultValue={p.full_name} className="input" /></div>

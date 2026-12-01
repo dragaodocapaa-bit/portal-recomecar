@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { Avatar, Empty, ConfirmButton } from "@/components/ui";
+import { Avatar, Empty, ConfirmButton, ChildBadge } from "@/components/ui";
 import { setMemberActive, deleteAccount } from "@/app/actions";
-import { fmtDate } from "@/lib/utils";
+import { fmtDate, isChildProfile } from "@/lib/utils";
 const PAGE = 20;
 export default async function Page({ searchParams: sp }: { searchParams: { q?: string; tipo?: string; de?: string; ate?: string; p?: string } }) {
   const { sb, user } = await requireAdmin(); const page = Math.max(1, Number(sp.p) || 1);
@@ -24,7 +24,7 @@ export default async function Page({ searchParams: sp }: { searchParams: { q?: s
       {(data ?? []).length === 0 ? <Empty title="Nenhum membro encontrado" hint="Ajuste os filtros para ver outros resultados." /> :
         <ul className="card divide-y divide-line">{data!.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center gap-3 p-4"><Avatar src={m.avatar_url} name={m.full_name} size={44} />
-            <div className="min-w-0 flex-1"><p className="truncate font-semibold">{m.full_name} {!m.active && <span className="chip !bg-red-100 !text-red-800">Desativado</span>}{m.status === "pendente" && <span className="chip">Aguardando aprovação</span>}{m.status === "recusado" && <span className="chip !bg-red-100 !text-red-800">Recusado</span>}</p><p className="truncate text-sm text-ink/60">{m.guardian_email ? `Criança · responsável: ${m.guardian_email}` : m.email} · {m.phone ?? "sem telefone"} · desde {fmtDate(m.created_at)}</p></div>
+            <div className="min-w-0 flex-1"><p className="truncate font-semibold">{isChildProfile(m) && <ChildBadge />}{m.full_name} {!m.active && <span className="chip !bg-red-100 !text-red-800">Desativado</span>}{m.status === "pendente" && <span className="chip">Aguardando aprovação</span>}{m.status === "recusado" && <span className="chip !bg-red-100 !text-red-800">Recusado</span>}</p><p className="truncate text-sm text-ink/60">{m.guardian_email ? `Criança · responsável: ${m.guardian_email}` : m.email} · {m.phone ?? "sem telefone"} · desde {fmtDate(m.created_at)}</p></div>
             <Link href={`/admin/membros/${m.id}`} className="btn-ghost !py-2">Ver / editar</Link>
             {m.id !== user.id && <ConfirmButton className={m.active ? "btn-danger" : "btn-ghost !py-2"} action={setMemberActive.bind(null, m.id, !m.active)} label={m.active ? "Desativar" : "Reativar"} message={m.active ? `Desativar ${m.full_name}? A pessoa perderá o acesso ao portal.` : `Reativar ${m.full_name}?`} success={m.active ? "Cadastro desativado" : "Cadastro reativado"} />}
             {m.id !== user.id && <ConfirmButton action={deleteAccount.bind(null, m.id)} label="Excluir" message={`EXCLUIR a conta de ${m.full_name}? O login e o perfil serão apagados definitivamente. Para apenas bloquear o acesso, use Desativar.`} success="Conta excluída" />}

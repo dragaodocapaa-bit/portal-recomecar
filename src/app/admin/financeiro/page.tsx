@@ -1,7 +1,7 @@
 import { requireFinance } from "@/lib/auth";
 import { ActionForm, Submit, ConfirmButton, Empty } from "@/components/ui";
 import { MoneyBars } from "@/components/Charts";
-import { PdfButton } from "@/components/PdfButton";
+import { FinancePdf } from "@/components/FinancePdf";
 import { addTransaction, deleteTransaction, addCategory } from "@/app/actions";
 import { brl, fmtDate, MONTHS } from "@/lib/utils";
 export default async function Page({ searchParams: sp }: { searchParams: { de?: string; ate?: string; tipo?: string } }) {
@@ -21,7 +21,7 @@ export default async function Page({ searchParams: sp }: { searchParams: { de?: 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl">Financeiro</h1><div className="flex gap-2"><a className="btn-ghost" href={`/admin/export/finance?${exportQs}`}>Exportar Excel</a>
-        <PdfButton file="financeiro.pdf" title={`Relatório financeiro ${fmtDate(de + "T12:00:00-03:00")} a ${fmtDate(ate + "T12:00:00-03:00")}`} sections={[{ heading: "Resumo", head: ["Receitas", "Despesas", "Resultado do período"], rows: [[brl(rec), brl(des), brl(rec - des)]] }, { heading: "Movimentações", head: ["Data", "Tipo", "Categoria", "Descrição", "Valor"], rows: rows.map((r: any) => [fmtDate(r.occurred_on + "T12:00:00-03:00"), r.type, r.financial_categories?.name ?? "-", r.description ?? "", brl(Number(r.amount))]) }]} /></div></div>
+        <FinancePdf /></div></div>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="card p-5"><p className="text-sm text-ink/60">Saldo atual (todo o histórico)</p><p className={`font-display text-3xl ${saldo < 0 ? "text-red-700" : "text-pine"}`}>{brl(saldo)}</p></div>
         <div className="card p-5"><p className="text-sm text-ink/60">Receitas no período</p><p className="font-display text-3xl">{brl(rec)}</p></div>

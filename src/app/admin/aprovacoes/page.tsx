@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
-import { Avatar, Empty, ConfirmButton } from "@/components/ui";
+import { Avatar, Empty, ConfirmButton, ChildBadge } from "@/components/ui";
 import { setAccountStatus, deleteAccount } from "@/app/actions";
-import { fmtDate } from "@/lib/utils";
+import { fmtDate, isChildProfile } from "@/lib/utils";
 type Prof = any;
 export default async function Page() {
   const { sb } = await requireAdmin();
@@ -11,7 +11,7 @@ export default async function Page() {
   ]);
   const Row = ({ m, approve, reject, del }: { m: Prof; approve?: boolean; reject?: boolean; del?: boolean }) => (
     <li className="flex flex-wrap items-center gap-3 p-4"><Avatar src={m.avatar_url} name={m.full_name} size={44} />
-      <div className="min-w-0 flex-1"><p className="truncate font-semibold">{m.full_name} {m.guardian_email && <span className="chip">Criança</span>}</p>
+      <div className="min-w-0 flex-1"><p className="truncate font-semibold">{isChildProfile(m) && <ChildBadge />}{m.full_name}</p>
         <p className="truncate text-sm text-ink/60">{m.guardian_email ? `Responsável: ${m.guardian_email}` : m.email} · {m.phone ?? "sem telefone"} · {m.city ? `${m.city}/${m.state}` : "sem cidade"} · cadastro em {fmtDate(m.created_at)}</p></div>
       {approve && <ConfirmButton className="btn !py-2" action={setAccountStatus.bind(null, m.id, "aprovado")} label="Aprovar" message={`Aprovar ${m.full_name}? A pessoa terá acesso ao portal.`} success="Conta aprovada" />}
       {reject && <ConfirmButton className="btn-danger" action={setAccountStatus.bind(null, m.id, "recusado")} label="Recusar" message={`Recusar o cadastro de ${m.full_name}?`} success="Cadastro recusado" />}

@@ -111,6 +111,23 @@ export async function saveEvent(fd: FormData) { return guard(async () => {
 export async function setEventStatus(id: string, status: "confirmado" | "cancelado") { return guard(async () => { const { sb } = await requireAdmin(); const { error } = await sb.from("events").update({ status }).eq("id", id); dbErr(error); revalidatePath("/agenda"); revalidatePath("/admin/agenda"); }); }
 export async function deleteEvent(id: string) { return guard(async () => { const { sb } = await requireAdmin(); const { error } = await sb.from("events").delete().eq("id", id); dbErr(error); revalidatePath("/agenda"); revalidatePath("/admin/agenda"); }); }
 
+// ---------- RELATÓRIO FINANCEIRO (PDF) ----------
+export async function financeReport(de: string, ate: string): Promise<{ error: string } | { rows: { occurred_on: string; type: "receita" | "despesa"; amount: number; description: string | null; category: string | null }[]; prior: number }> {
+  try {
+    const { sb } = await requireFinance();
+    const ok = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(+new Date(v + "T12:00:00"));
+    if (!ok(de) || !ok(ate) || de > ate) return { error: "Período inválido." };
+    if (+new Date(ate) - +new Date(de) > 400 * 864e5) return { error: "Escolha no máximo 12 meses por relatório." };
+    const [cur, before] = await Promise.all([
+      sb.from("financial_transactions").select("occurred_on,type,amount,description,financial_categories(name)").gte("occurred_on", de).lte("occurred_on", ate).order("occurred_on").limit(20000),
+      sb.from("financial_transactions").select("type,amount").lt("occurred_on", de).limit(200000),
+    ]);
+    if (cur.error || before.error) return { error: "Não foi possível buscar os lançamentos." };
+    const prior = (before.data ?? []).reduce((a, x: any) => a + (x.type === "receita" ? 1 : -1) * Number(x.amount), 0);
+    return { prior, rows: (cur.data ?? []).map((x: any) => ({ occurred_on: x.occurred_on, type: x.type, amount: Number(x.amount), description: x.description, category: x.financial_categories?.name ?? null })) };
+  } catch (e) { return { error: e instanceof Error && !e.message.startsWith("NEXT_") ? e.message : "Sem permissão para o financeiro." }; }
+}
+
 // ---------- MEMBROS ----------
 export async function setMemberActive(id: string, active: boolean) { return guard(async () => {
   const { sb, user } = await requireAdmin(); if (id === user.id) throw new Error("Você não pode desativar a própria conta.");

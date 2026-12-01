@@ -21,3 +21,11 @@ export const accentStyle = (hex?: string | null): React.CSSProperties => {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? "");
   return m ? ({ "--accent": `${parseInt(m[1], 16)} ${parseInt(m[2], 16)} ${parseInt(m[3], 16)}` } as React.CSSProperties) : {};
 };
+
+// Criança = menor de 12 anos (mesma regra do cadastro e do banco) ou conta com e-mail de responsável
+export const isChildProfile = (p: { guardian_email?: string | null; birth_date?: string | null }) => {
+  if (p.guardian_email) return true;
+  if (!p.birth_date) return false;
+  const lim = new Date(); lim.setFullYear(lim.getFullYear() - 12);
+  return new Date(p.birth_date + "T12:00:00") > lim;
+};

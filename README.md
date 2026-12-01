@@ -50,3 +50,6 @@ A logo já está aplicada: `public/logo.png` (branca, fundos escuros), `public/l
 - Toda publicação, aviso e evento tem um link público `/c/<código>` que abre **sem login**, com prévia (imagem, título e descrição) ao colar no WhatsApp.
 - No painel admin, cada item tem os botões **Copiar link** e **WhatsApp**, e o campo **Quem pode ver**: *Todos os membros* (aparece no portal e notifica) ou *Somente com o link* (escondido dos membros, sem notificação).
 - O link continua funcionando mesmo quando o item é para todos os membros. Para desativar um link, exclua o item.
+
+## 7. PDF do financeiro
+Em Admin → Financeiro → **Exportar PDF**, escolha o período antes de gerar: mês atual, últimos 3, 6, 9 ou 12 meses, um mês específico ou o ano inteiro. O relatório sai em A4 com a logo, resumo (receitas, despesas, resultado, saldo anterior e final), resumo por categoria e por mês, lista de movimentações e campos de assinatura.

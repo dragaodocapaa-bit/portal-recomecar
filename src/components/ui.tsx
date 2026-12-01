@@ -82,3 +82,6 @@ export function Avatar({ src, name, size = 40 }: { src?: string | null; name: st
     ? <img src={src} alt={name} width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
     : <span className="grid shrink-0 place-items-center rounded-full bg-pine-soft font-semibold text-pine-dark" style={{ width: size, height: size, fontSize: size / 2.6 }}>{ini}</span>;
 }
+
+// Selo preto bem visível, colocado NA FRENTE do nome de quem é criança
+export const ChildBadge = () => <span className="mr-2 inline-block rounded-md bg-black px-2 py-0.5 align-middle text-xs font-bold uppercase tracking-wide text-white">Criança</span>;
