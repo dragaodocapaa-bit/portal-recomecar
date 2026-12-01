@@ -15,7 +15,9 @@ export default async function Page({ searchParams }: { searchParams: { ano?: str
       <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl">Relatórios</h1>
         <div className="flex flex-wrap gap-2"><form className="flex gap-2"><input type="number" name="ano" defaultValue={ano} min={2000} max={2100} className="input !w-28" aria-label="Ano" /><button className="btn-ghost">Aplicar</button></form>
           <a className="btn-ghost" href={`/admin/export/report?ano=${ano}`}>Exportar Excel</a>
-          <PdfButton file={`relatorio-${ano}.pdf`} title={`Relatório de membros — ${ano}`} sections={[{ heading: "Indicadores", head: ["Indicador", "Valor"], rows: kpis }, { heading: "Crescimento mensal", head: ["Mês", "Novos", "Total acumulado"], rows: growth.map((g) => [g.label, g.value, g.total]) }, { heading: "Aniversariantes por mês", head: ["Mês", "Quantidade"], rows: bdays.map((b) => [b.label, b.value]) }]} /></div></div>
+          <PdfButton file={`relatorio-membros-${ano}.pdf`} title="Relatório de Membros" subtitle={`Ano de ${ano}`} summary={kpis}
+            sections={[{ heading: "Crescimento mensal", head: ["Mês", "Novos cadastros", "Total acumulado"], rows: growth.map((g) => [MONTHS[growth.indexOf(g)], g.value, g.total]), foot: ["Total no ano", newYear, growth[11].total] },
+              { heading: "Aniversariantes por mês", head: ["Mês", "Quantidade"], rows: bdays.map((b, i) => [MONTHS[i], b.value]), foot: ["Total", bdays.reduce((s, b) => s + b.value, 0)] }]} /></div></div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">{kpis.map(([l, v]) => <div key={l} className="card p-4"><p className="font-display text-3xl">{v}</p><p className="text-xs text-ink/60">{l}</p></div>)}</div>
       <section className="card p-5"><h2 className="mb-2 text-xl">Crescimento mensal — {ano}</h2><GrowthLine data={growth} /></section>
       <div className="grid gap-6">

@@ -1,12 +1,15 @@
 "use client";
-import { FileDown } from "lucide-react";
-export function PdfButton({ title, sections, file }: { title: string; sections: { heading: string; head: string[]; rows: (string | number)[][] }[]; file: string }) {
+import { useState } from "react";
+import { FileDown, Loader2 } from "lucide-react";
+import { toast } from "@/components/ui";
+import type { ReportSection } from "@/lib/reportPdf";
+export function PdfButton({ title, subtitle, summary, sections, file }: { title: string; subtitle?: string; summary?: [string, string | number][]; sections: ReportSection[]; file: string }) {
+  const [busy, setBusy] = useState(false);
   return (
-    <button className="btn-ghost" onClick={async () => {
-      const { jsPDF } = await import("jspdf"); const autoTable = (await import("jspdf-autotable")).default;
-      const doc = new jsPDF(); doc.setFontSize(16); doc.text(title, 14, 18); let y = 26;
-      for (const s of sections) { doc.setFontSize(12); doc.text(s.heading, 14, y); autoTable(doc, { startY: y + 3, head: [s.head], body: s.rows.map((r) => r.map(String)), styles: { fontSize: 9 }, headStyles: { fillColor: [38, 38, 38] } }); y = (doc as any).lastAutoTable.finalY + 12; if (y > 260) { doc.addPage(); y = 20; } }
-      doc.save(file);
-    }}><FileDown size={16} />Exportar PDF</button>
+    <button type="button" className="btn-ghost" disabled={busy} onClick={async () => {
+      setBusy(true);
+      try { const { buildReportPdf } = await import("@/lib/reportPdf"); await buildReportPdf({ title, subtitle, summary, sections, file }); }
+      catch { toast("Não foi possível gerar o PDF.", "error"); } finally { setBusy(false); }
+    }}>{busy ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />}Exportar PDF</button>
   );
 }

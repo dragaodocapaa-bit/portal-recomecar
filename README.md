@@ -53,3 +53,6 @@ A logo já está aplicada: `public/logo.png` (branca, fundos escuros), `public/l
 
 ## 7. PDF do financeiro
 Em Admin → Financeiro → **Exportar PDF**, escolha o período antes de gerar: mês atual, últimos 3, 6, 9 ou 12 meses, um mês específico ou o ano inteiro. O relatório sai em A4 com a logo, resumo (receitas, despesas, resultado, saldo anterior e final), resumo por categoria e por mês, lista de movimentações e campos de assinatura.
+
+## 8. PDF dos relatórios
+Admin → Relatórios → **Exportar PDF** usa o mesmo padrão formal do financeiro: logo da Recomeçar, indicadores em destaque, crescimento mensal e aniversariantes com totais, campos de assinatura e rodapé com número de página.
