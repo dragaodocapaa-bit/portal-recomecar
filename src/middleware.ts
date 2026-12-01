@@ -20,4 +20,4 @@ export async function middleware(req: NextRequest) {
   if (user && (path === "/login" || path === "/cadastro" || path === "/")) { const u = req.nextUrl.clone(); u.pathname = "/dashboard"; return NextResponse.redirect(u); }
   return res;
 }
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|webp)$).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|c/|.*\\.(?:svg|png|jpg|webp)$).*)"] };

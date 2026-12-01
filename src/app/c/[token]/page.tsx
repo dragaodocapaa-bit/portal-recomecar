@@ -1,23 +1,26 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { CalendarDays, Clock, MapPin, User } from "lucide-react";
-import { supabaseServer } from "@/lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
 import { fmtDate, fmtTime } from "@/lib/utils";
 /* eslint-disable @next/next/no-img-element */
 
 // Página PÚBLICA (sem login) aberta pelo link de compartilhamento de uma publicação, aviso ou evento.
+// Sem cookies e com cache de 60 s: responde rápido para o WhatsApp montar a prévia (título, descrição e imagem).
+export const revalidate = 60;
 type Item = { kind: "publicacao" | "aviso" | "evento"; title: string; description?: string | null; image?: string | null; category?: string; priority?: string;
   event_date?: string | null; event_time?: string | null; cta_label?: string | null; cta_url?: string | null;
   starts_at?: string; ends_at?: string | null; location?: string | null; responsible?: string | null; status?: string };
 const load = cache(async (token: string): Promise<Item | null> => {
-  const { data } = await supabaseServer().rpc("shared_item", { p_token: token });
+  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data } = await sb.rpc("shared_item", { p_token: token });
   return (data as Item | null) ?? null;
 });
-const baseUrl = () => { const h = headers(); return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`; };
+const baseUrl = () => process.env.NEXT_PUBLIC_SITE_URL
+  || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
 const LONG: Intl.DateTimeFormatOptions = { weekday: "long", day: "2-digit", month: "long", year: "numeric" };
 const getWhen = (it: Item): { d: string; t: string } | null =>
   it.kind === "evento" && it.starts_at ? { d: fmtDate(it.starts_at, LONG), t: fmtTime(it.starts_at) + (it.ends_at ? ` às ${fmtTime(it.ends_at)}` : "") }
@@ -30,7 +33,7 @@ export async function generateMetadata({ params }: { params: { token: string } }
   const w = getWhen(it); const info = [w && `${w.d}${w.t ? ` às ${w.t}` : ""}`, it.location].filter(Boolean).join(" · ");
   const body = (it.description ?? "").replace(/\s+/g, " ").trim();
   const desc = ([info, body].filter(Boolean).join(" — ") || "Recomeçar Church").slice(0, 200);
-  const img = it.image ?? "/og-recomecar.png";
+  const img = it.image ? `/_next/image?url=${encodeURIComponent(it.image)}&w=1200&q=70` : "/og-recomecar.png";
   return {
     metadataBase: new URL(baseUrl()), title: `${it.title} · Recomeçar Church`, description: desc, robots: { index: false, follow: false },
     openGraph: { title: it.title, description: desc, siteName: "Recomeçar Church", type: "website", locale: "pt_BR", images: [it.image ? { url: img } : { url: img, width: 1200, height: 630, alt: "Recomeçar Church" }] },

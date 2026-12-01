@@ -3,7 +3,7 @@ import { Link2, MessageCircle } from "lucide-react";
 import { toast } from "@/components/ui";
 // Botões de compartilhamento: copia (ou abre no WhatsApp) uma mensagem pronta com título, data/local e o link.
 export function ShareButtons({ token, title, lines = [] }: { token: string; title: string; lines?: string[] }) {
-  const message = () => [`📌 *${title}*`, ...lines, "", "Recomeçar Church · veja todos os detalhes:", `${location.origin}/c/${token}`].join("\n");
+  const message = () => [`*${title}*`, ...lines, "", "Recomeçar Church - veja todos os detalhes:", `${location.origin}/c/${token}`].join("\n");
   async function copy() {
     const m = message();
     try { await navigator.clipboard.writeText(m); toast("Mensagem com o link copiada"); }

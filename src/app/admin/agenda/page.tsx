@@ -34,7 +34,7 @@ export default async function Page({ searchParams: sp }: { searchParams: { novo?
         <ul className="card divide-y divide-line">{data!.map((e) => (
           <li key={e.id} className="flex flex-wrap items-center gap-3 p-4"><div className="min-w-0 flex-1"><p className={`truncate font-semibold ${e.status === "cancelado" ? "line-through text-ink/50" : ""}`}>{e.title}</p>
             <p className="text-sm text-ink/60">{fmtDate(e.starts_at, { weekday: "short", day: "2-digit", month: "short", year: "numeric" })} · {fmtTime(e.starts_at)} · {e.category}{e.location ? ` · ${e.location}` : ""} {e.visibility === "link" && <span className="chip">Só com o link</span>}</p></div>
-            <ShareButtons token={e.share_token} title={e.title} lines={[`🗓️ ${fmtDate(e.starts_at, { weekday: "long", day: "2-digit", month: "long" })} às ${fmtTime(e.starts_at)}`, ...(e.location ? [`📍 ${e.location}`] : [])]} />
+            <ShareButtons token={e.share_token} title={e.title} lines={[`Data: ${fmtDate(e.starts_at, { weekday: "long", day: "2-digit", month: "long" })} às ${fmtTime(e.starts_at)}`, ...(e.location ? [`Local: ${e.location}`] : [])]} />
             <Link href={`/admin/agenda?edit=${e.id}${sp.todos ? "&todos=1" : ""}`} className="btn-ghost !py-2">Editar</Link>
             <ConfirmButton className="btn-ghost !py-2" action={setEventStatus.bind(null, e.id, e.status === "cancelado" ? "confirmado" : "cancelado")} label={e.status === "cancelado" ? "Reativar" : "Cancelar"} message={e.status === "cancelado" ? "Reativar este evento?" : "Cancelar este evento? Os membros serão notificados."} success="Status atualizado" />
             <ConfirmButton action={deleteEvent.bind(null, e.id)} label="Excluir" message="Excluir este evento definitivamente?" /></li>))}</ul>}
