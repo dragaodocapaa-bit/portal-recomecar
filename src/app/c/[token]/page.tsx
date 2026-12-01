@@ -18,25 +18,29 @@ const load = cache(async (token: string): Promise<Item | null> => {
   return (data as Item | null) ?? null;
 });
 const baseUrl = () => { const h = headers(); return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`; };
+const LONG: Intl.DateTimeFormatOptions = { weekday: "long", day: "2-digit", month: "long", year: "numeric" };
+const getWhen = (it: Item): { d: string; t: string } | null =>
+  it.kind === "evento" && it.starts_at ? { d: fmtDate(it.starts_at, LONG), t: fmtTime(it.starts_at) + (it.ends_at ? ` às ${fmtTime(it.ends_at)}` : "") }
+  : it.event_date ? { d: fmtDate(new Date(it.event_date + "T12:00:00"), LONG), t: it.event_time ?? "" } : null;
 const KIND = { publicacao: "Publicação", aviso: "Aviso", evento: "Evento" } as const;
 
 export async function generateMetadata({ params }: { params: { token: string } }): Promise<Metadata> {
   const it = await load(params.token);
   if (!it) return { title: "Recomeçar Church", robots: { index: false, follow: false } };
-  const desc = (it.description ?? "").replace(/\s+/g, " ").trim().slice(0, 180) || "Recomeçar Church";
-  const img = it.image ?? "/logo.png";
+  const w = getWhen(it); const info = [w && `${w.d}${w.t ? ` às ${w.t}` : ""}`, it.location].filter(Boolean).join(" · ");
+  const body = (it.description ?? "").replace(/\s+/g, " ").trim();
+  const desc = ([info, body].filter(Boolean).join(" — ") || "Recomeçar Church").slice(0, 200);
+  const img = it.image ?? "/og-recomecar.png";
   return {
     metadataBase: new URL(baseUrl()), title: `${it.title} · Recomeçar Church`, description: desc, robots: { index: false, follow: false },
-    openGraph: { title: it.title, description: desc, siteName: "Recomeçar Church", type: "website", locale: "pt_BR", images: [{ url: img }] },
+    openGraph: { title: it.title, description: desc, siteName: "Recomeçar Church", type: "website", locale: "pt_BR", images: [it.image ? { url: img } : { url: img, width: 1200, height: 630, alt: "Recomeçar Church" }] },
     twitter: { card: "summary_large_image", title: it.title, description: desc, images: [img] },
   };
 }
 
 export default async function Page({ params }: { params: { token: string } }) {
   const it = await load(params.token); if (!it) notFound();
-  const when = it.kind === "evento" && it.starts_at
-    ? { d: fmtDate(it.starts_at, { weekday: "long", day: "2-digit", month: "long", year: "numeric" }), t: fmtTime(it.starts_at) + (it.ends_at ? ` às ${fmtTime(it.ends_at)}` : "") }
-    : it.event_date ? { d: fmtDate(new Date(it.event_date + "T12:00:00"), { weekday: "long", day: "2-digit", month: "long", year: "numeric" }), t: it.event_time ?? "" } : null;
+  const when = getWhen(it);
   return (
     <main className="min-h-screen bg-mist px-4 py-8">
       <div className="mx-auto max-w-xl space-y-5">

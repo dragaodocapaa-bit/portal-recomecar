@@ -35,7 +35,7 @@ export default async function Page({ searchParams: sp }: { searchParams: { novo?
           <li key={p.id} className="flex flex-wrap items-center gap-3 p-4">
             {p.cover_url ? <img src={p.cover_url} alt="" className="h-14 w-20 rounded-lg object-cover" /> : <div className="h-14 w-20 rounded-lg bg-pine-soft" />}
             <div className="min-w-0 flex-1"><p className="truncate font-semibold">{p.title}</p><p className="text-sm text-ink/60">{p.category} · {fmtDate(p.published_at)} {sched && <span className="chip !bg-dawn/25 !text-ink">Agendada</span>} {p.featured && <span className="chip">Destaque</span>} {p.visibility === "link" && <span className="chip">Só com o link</span>}</p></div>
-            <ShareButtons token={p.share_token} title={p.title} />
+            <ShareButtons token={p.share_token} title={p.title} lines={p.event_date ? [`🗓️ ${fmtDate(p.event_date + "T12:00:00-03:00", { weekday: "long", day: "2-digit", month: "long" })}${p.event_time ? ` às ${p.event_time.slice(0, 5)}` : ""}`] : []} />
             <Link href={`/admin/publicacoes?edit=${p.id}`} className="btn-ghost !py-2">Editar</Link><ConfirmButton action={deletePost.bind(null, p.id)} label="Excluir" message="Excluir esta publicação? Ela sairá do dashboard de todos." /></li>); })}</ul>}
     </div>);
 }

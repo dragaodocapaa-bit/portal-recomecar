@@ -56,3 +56,8 @@ Em Admin → Financeiro → **Exportar PDF**, escolha o período antes de gerar:
 
 ## 8. PDF dos relatórios
 Admin → Relatórios → **Exportar PDF** usa o mesmo padrão formal do financeiro: logo da Recomeçar, indicadores em destaque, crescimento mensal e aniversariantes com totais, campos de assinatura e rodapé com número de página.
+
+## 9. Prévia do link
+- **Copiar mensagem** copia um texto pronto (título, data/local e o link) para colar no WhatsApp; o botão do WhatsApp abre a conversa com o mesmo texto.
+- A prévia mostra a imagem do item; quando o item não tem imagem, mostra o cartão da Recomeçar (`public/og-recomecar.png`).
+- O endereço que aparece embaixo da prévia é o domínio do site. Para aparecer um endereço da igreja (ex.: recomecarchurch.com.br), adicione um domínio próprio na Vercel (Settings → Domains).
