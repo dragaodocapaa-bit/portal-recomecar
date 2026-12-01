@@ -15,9 +15,12 @@ type Item = { kind: "publicacao" | "aviso" | "evento"; title: string; descriptio
   event_date?: string | null; event_time?: string | null; cta_label?: string | null; cta_url?: string | null;
   starts_at?: string; ends_at?: string | null; location?: string | null; responsible?: string | null; status?: string };
 const load = cache(async (token: string): Promise<Item | null> => {
-  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data } = await sb.rpc("shared_item", { p_token: token });
-  return (data as Item | null) ?? null;
+  try {
+    if (!/^[0-9a-f]{32}$/.test(token)) return null;
+    const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data } = await sb.rpc("shared_item", { p_token: token });
+    return (data as Item | null) ?? null;
+  } catch { return null; }
 });
 const baseUrl = () => process.env.NEXT_PUBLIC_SITE_URL
   || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
@@ -28,8 +31,12 @@ const getWhen = (it: Item): { d: string; t: string } | null =>
 const KIND = { publicacao: "Publicação", aviso: "Aviso", evento: "Evento" } as const;
 
 export async function generateMetadata({ params }: { params: { token: string } }): Promise<Metadata> {
-  const it = await load(params.token);
-  if (!it) return { title: "Recomeçar Church", robots: { index: false, follow: false } };
+  const fallback: Metadata = { title: "Recomeçar Church", robots: { index: false, follow: false } };
+  try { return await buildMeta(params.token) ?? fallback; } catch { return fallback; }
+}
+async function buildMeta(token: string): Promise<Metadata | null> {
+  const it = await load(token);
+  if (!it) return null;
   const w = getWhen(it); const info = [w && `${w.d}${w.t ? ` às ${w.t}` : ""}`, it.location].filter(Boolean).join(" · ");
   const body = (it.description ?? "").replace(/\s+/g, " ").trim();
   const desc = ([info, body].filter(Boolean).join(" — ") || "Recomeçar Church").slice(0, 200);
