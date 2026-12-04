@@ -7,10 +7,12 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const { data: rows } = await s.sb.from("app_settings").select("key,value");
   const get = (k: string) => rows?.find((r) => r.key === k)?.value;
   const set = { value: get("church_name") };
+  const { count: minCount } = await s.sb.from("ministry_members").select("ministry_id", { count: "exact", head: true }).eq("profile_id", s.user.id);
   const nav: NavItem[] = [
     { href: "/dashboard", label: "Início", icon: "home" },
     { href: "/agenda", label: "Agenda", icon: "cal" },
     { href: "/avisos", label: "Avisos", icon: "ann" },
+    ...((minCount ?? 0) > 0 || s.isAdmin ? [{ href: "/ministerios", label: "Ministérios", icon: "min" }] : []),
     { href: "/aniversariantes", label: "Aniversários", icon: "cake" },
     { href: "/perfil", label: "Perfil", icon: "user" },
   ];

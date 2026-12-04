@@ -4,12 +4,12 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
-import { Home, CalendarDays, Megaphone, Cake, User, Users, Newspaper, LayoutDashboard, Wallet, BarChart3, Settings, LogOut, Bell, ShieldCheck, Contact, ArrowLeft, UserCheck } from "lucide-react";
+import { Home, CalendarDays, Megaphone, Cake, User, Users, Newspaper, LayoutDashboard, Wallet, BarChart3, Settings, LogOut, Bell, ShieldCheck, Contact, ArrowLeft, UserCheck, HeartHandshake } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Avatar } from "./ui";
 
 export type NavItem = { href: string; label: string; icon: string; badge?: number };
-const ICONS: Record<string, any> = { home: Home, cal: CalendarDays, ann: Megaphone, cake: Cake, user: User, users: Users, news: Newspaper, dash: LayoutDashboard, wallet: Wallet, chart: BarChart3, set: Settings, fam: Contact, shield: ShieldCheck, ok: UserCheck };
+const ICONS: Record<string, any> = { home: Home, cal: CalendarDays, ann: Megaphone, cake: Cake, user: User, users: Users, news: Newspaper, dash: LayoutDashboard, wallet: Wallet, chart: BarChart3, set: Settings, fam: Contact, shield: ShieldCheck, ok: UserCheck, min: HeartHandshake };
 
 function NotificationsBell({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
@@ -101,7 +101,7 @@ export function Shell({ nav, user, churchName, children, area, isAdmin }: {
         <motion.main key={path} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">{children}</motion.main>
       </div>
       <nav className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        {nav.slice(0, area === "admin" ? 11 : 5).map((n) => { const I = ICONS[n.icon]; const a = active(n.href); return (
+        {nav.slice(0, area === "admin" ? 11 : 6).map((n) => { const I = ICONS[n.icon]; const a = active(n.href); return (
           <Link key={n.href} href={n.href} className={`flex min-w-[4.5rem] flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] ${a ? "font-semibold text-pine" : "text-ink/60"}`}>
             <span className="relative"><I size={21} />{!!n.badge && <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-dawn px-1 text-[10px] font-bold text-ink">{n.badge}</span>}</span>{n.label}</Link>); })}
         {isAdmin && area === "member" && <Link href="/admin" className="flex min-w-[4.5rem] flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] text-ink/60"><ShieldCheck size={21} />Admin</Link>}

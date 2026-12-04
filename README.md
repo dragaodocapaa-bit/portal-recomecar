@@ -6,6 +6,7 @@ Next.js 14 (App Router) + TypeScript + Tailwind + Supabase (Auth, Postgres, Stor
 1. Crie um projeto em supabase.com.
 2. No **SQL Editor**, rode `supabase/migrations/0001_schema.sql` e depois `0003_seguranca_aprovacoes.sql` (projeto novo).
    **Banco que já foi criado com a versão antiga?** Rode só `supabase/migrations/0002_fix_notify_and_theme.sql` (corrige o erro ao criar eventos/publicações e troca a cor de destaque para cinza). Pode rodar mais de uma vez.
+   **Rode também a `0008_ministerios.sql`** (ministérios, mural do grupo, reuniões e enquetes).
    **Rode também a `0007_link_de_compartilhamento.sql`** (link público de publicações, avisos e eventos).
    **Rode também a `0006_sem_familia_crianca_contagem.sql`**: remove o cadastro de família do fluxo, cria os campos de sexo e e-mail do responsável (criança) e a contagem de homens/mulheres/crianças para o admin. Não apaga dados antigos de família.
    **Em qualquer banco (novo ou antigo), rode também `0003_seguranca_aprovacoes.sql` `0004_excluir_conta.sql` (exclusão de contas pelo admin) e `0005_integrantes_com_conta.sql` (integrantes com e-mail/senha e crianças)**. A 0005 exige a variável `SUPABASE_SERVICE_ROLE_KEY` (Settings → API → service_role) no servidor/Vercel, **sem** prefixo NEXT_PUBLIC: corrige a brecha de vínculo a famílias de terceiros, cria a aprovação de contas novas e os pedidos de entrada em família. Contas já existentes continuam aprovadas.
@@ -61,3 +62,8 @@ Admin → Relatórios → **Exportar PDF** usa o mesmo padrão formal do finance
 - **Copiar mensagem** copia um texto pronto (título, data/local e o link) para colar no WhatsApp; o botão do WhatsApp abre a conversa com o mesmo texto.
 - A prévia mostra a imagem do item; quando o item não tem imagem, mostra o cartão da Recomeçar (`public/og-recomecar.png`).
 - O endereço que aparece embaixo da prévia é o domínio do site. Para aparecer um endereço da igreja (ex.: recomecarchurch.com.br), adicione um domínio próprio na Vercel (Settings → Domains).
+
+## 10. Ministérios (0008)
+- **Admin → Ministérios:** crie grupos (já vêm Louvor, Jovens, Mulheres, Homens, Diaconato, Financeiro e Secretaria), adicione participantes e marque **líderes**.
+- **Mural do grupo** (menu Ministérios, para participantes): o líder (ou o administrador) publica **avisos**, **reuniões** (cada um marca Vou / Talvez / Não posso e todos veem quem confirmou) e **enquetes** (uma ou várias respostas, com encerramento opcional). Só participantes do ministério e administradores veem o conteúdo.
+- Clicar de novo na opção escolhida desmarca a resposta. Nas enquetes só aparecem as contagens; os nomes aparecem apenas nas reuniões.

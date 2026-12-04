@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { fmtDate } from "@/lib/utils";
 const L: Record<string, string> = { INSERT: "criou", UPDATE: "alterou", DELETE: "removeu" };
-const T: Record<string, string> = { posts: "publicação", announcements: "aviso", events: "evento", financial_transactions: "lançamento financeiro", financial_categories: "categoria financeira", admin_permissions: "permissão de admin", profiles: "perfil" };
+const T: Record<string, string> = { posts: "publicação", announcements: "aviso", events: "evento", financial_transactions: "lançamento financeiro", financial_categories: "categoria financeira", admin_permissions: "permissão de admin", profiles: "perfil", ministries: "ministério", ministry_members: "participante de ministério", ministry_posts: "publicação de ministério" };
 export default async function Page() {
   const { sb } = await requireAdmin();
   const [st, m7, posts, ev, logs, pend, cc] = await Promise.all([

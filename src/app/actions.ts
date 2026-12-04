@@ -128,6 +128,58 @@ export async function financeReport(de: string, ate: string): Promise<{ error: s
   } catch (e) { return { error: e instanceof Error && !e.message.startsWith("NEXT_") ? e.message : "Sem permissão para o financeiro." }; }
 }
 
+// ---------- MINISTÉRIOS ----------
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export async function saveMinistry(fd: FormData) { return guard(async () => {
+  const { sb } = await requireAdmin(); const id = s(fd, "id"); const name = s(fd, "name");
+  if (name.length < 2) throw new Error("Informe o nome do ministério.");
+  const row = { name: name.slice(0, 80), description: nz(s(fd, "description").slice(0, 300)) };
+  if (id) { const { error } = await sb.from("ministries").update(row).eq("id", id); dbErr(error, "Já existe um ministério com esse nome."); }
+  else { const { data, error } = await sb.from("ministries").insert(row).select("id").single(); dbErr(error, "Já existe um ministério com esse nome."); revalidatePath("/admin/ministerios"); return { redirect: `/admin/ministerios/${data!.id}` }; }
+  revalidatePath("/admin/ministerios"); revalidatePath("/ministerios");
+}); }
+export async function deleteMinistry(id: string) { return guard(async () => { const { sb } = await requireAdmin(); const { error } = await sb.from("ministries").delete().eq("id", id); dbErr(error); revalidatePath("/admin/ministerios"); revalidatePath("/ministerios"); return { redirect: "/admin/ministerios" }; }); }
+export async function addMinistryMember(fd: FormData) { return guard(async () => {
+  const { sb } = await requireAdmin(); const mid = s(fd, "ministry_id"); const pid = s(fd, "profile_id");
+  if (!UUID.test(mid) || !UUID.test(pid)) throw new Error("Escolha um membro.");
+  const { error } = await sb.from("ministry_members").upsert({ ministry_id: mid, profile_id: pid, role: s(fd, "role") === "lider" ? "lider" : "membro" }, { onConflict: "ministry_id,profile_id" }); dbErr(error);
+  revalidatePath(`/admin/ministerios/${mid}`); revalidatePath("/ministerios");
+}); }
+export async function setMinistryRole(mid: string, pid: string, role: "lider" | "membro") { return guard(async () => { const { sb } = await requireAdmin(); const { error } = await sb.from("ministry_members").update({ role }).eq("ministry_id", mid).eq("profile_id", pid); dbErr(error); revalidatePath(`/admin/ministerios/${mid}`); revalidatePath(`/ministerios/${mid}`); }); }
+export async function removeMinistryMember(mid: string, pid: string) { return guard(async () => { const { sb } = await requireAdmin(); const { error } = await sb.from("ministry_members").delete().eq("ministry_id", mid).eq("profile_id", pid); dbErr(error); revalidatePath(`/admin/ministerios/${mid}`); revalidatePath("/ministerios"); }); }
+
+// Publicar no mural do ministério: administrador ou líder daquele ministério (a segurança é feita pelo banco)
+export async function saveMinistryPost(fd: FormData) { return guard(async () => {
+  const { sb, user } = await requireUser(); const mid = s(fd, "ministry_id"); const kind = s(fd, "kind"); const title = s(fd, "title");
+  if (!UUID.test(mid) || !["aviso", "reuniao", "enquete"].includes(kind)) throw new Error("Dados inválidos.");
+  if (!title) throw new Error("Informe o título.");
+  const row: Record<string, unknown> = { ministry_id: mid, kind, title: title.slice(0, 160), body: nz(s(fd, "body").slice(0, 2000)), author_id: user.id };
+  let labels: string[] = [];
+  if (kind === "reuniao") {
+    if (!s(fd, "event_at")) throw new Error("Informe a data e a hora da reunião.");
+    row.event_at = brtToIso(s(fd, "event_at")); row.location = nz(s(fd, "location").slice(0, 160));
+    labels = ["Vou", "Talvez", "Não posso"];
+  }
+  if (kind === "enquete") {
+    labels = [...new Set(s(fd, "options").split("\n").map((l) => l.trim().slice(0, 80)).filter(Boolean))];
+    if (labels.length < 2 || labels.length > 10) throw new Error("Informe de 2 a 10 opções, uma por linha.");
+    row.multiple = fd.get("multiple") === "on"; if (s(fd, "closes_at")) row.closes_at = brtToIso(s(fd, "closes_at"));
+  }
+  const { data, error } = await sb.from("ministry_posts").insert(row).select("id").single(); dbErr(error, "Você não tem permissão para publicar neste ministério.");
+  if (labels.length) {
+    const { error: e2 } = await sb.from("ministry_poll_options").insert(labels.map((label, position) => ({ post_id: data!.id, label, position })));
+    if (e2) { await sb.from("ministry_posts").delete().eq("id", data!.id); throw new Error("Não foi possível criar as opções."); }
+  }
+  revalidatePath(`/ministerios/${mid}`);
+}); }
+export async function deleteMinistryPost(id: string, mid: string) { return guard(async () => { const { sb } = await requireUser(); const { error } = await sb.from("ministry_posts").delete().eq("id", id); dbErr(error); revalidatePath(`/ministerios/${mid}`); }); }
+export async function voteMinistry(optionId: string, mid: string) { return guard(async () => {
+  if (!UUID.test(optionId)) throw new Error("Opção inválida.");
+  const { sb } = await requireUser(); const { data, error } = await sb.rpc("ministry_vote", { p_option: optionId }); dbErr(error);
+  const r = data as { ok: boolean; error?: string } | null; if (!r?.ok) throw new Error(r?.error ?? "Não foi possível registrar sua resposta.");
+  revalidatePath(`/ministerios/${mid}`);
+}); }
+
 // ---------- MEMBROS ----------
 export async function setMemberActive(id: string, active: boolean) { return guard(async () => {
   const { sb, user } = await requireAdmin(); if (id === user.id) throw new Error("Você não pode desativar a própria conta.");

@@ -62,7 +62,7 @@ export function ConfirmButton({ action, label, message = "Tem certeza? Esta a√ß√
   return (
     <button type="button" disabled={pending} className={className} onClick={() => {
       if (!window.confirm(message)) return;
-      start(async () => { const r = await action(); if (r && r.error) toast(r.error, "error"); else { toast(success); router.refresh(); } });
+      start(async () => { const r = await action(); if (r && r.error) toast(r.error, "error"); else { toast(success); if (r && r.redirect) router.push(r.redirect); router.refresh(); } });
     }}>{pending ? <Loader2 size={14} className="animate-spin" /> : label}</button>
   );
 }

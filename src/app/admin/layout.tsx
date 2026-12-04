@@ -8,7 +8,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const nav: NavItem[] = [
     { href: "/admin", label: "Visão geral", icon: "dash" }, { href: "/admin/aprovacoes", label: "Aprovações", icon: "ok", badge: pend || undefined }, { href: "/admin/membros", label: "Membros", icon: "users" },
     { href: "/admin/publicacoes", label: "Publicações", icon: "news" }, { href: "/admin/avisos", label: "Avisos", icon: "ann" }, { href: "/admin/agenda", label: "Agenda", icon: "cal" },
-    { href: "/admin/aniversariantes", label: "Aniversários", icon: "cake" }, ...(s.canFinance ? [{ href: "/admin/financeiro", label: "Financeiro", icon: "wallet" }] : []),
+    { href: "/admin/aniversariantes", label: "Aniversários", icon: "cake" }, { href: "/admin/ministerios", label: "Ministérios", icon: "min" }, ...(s.canFinance ? [{ href: "/admin/financeiro", label: "Financeiro", icon: "wallet" }] : []),
     { href: "/admin/relatorios", label: "Relatórios", icon: "chart" }, { href: "/admin/configuracoes", label: "Config.", icon: "set" },
   ];
   return <div style={accentStyle(ac?.value)}><Shell area="admin" nav={nav} isAdmin churchName="Recomeçar Church" user={{ id: s.user.id, name: s.profile.full_name, email: s.profile.email, avatar: s.profile.avatar_url }}>{children}</Shell></div>;
