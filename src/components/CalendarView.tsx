@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, MapPin, User, X } from "lucide-react";
 import { MONTHS, brtParts, fmtTime, fmtDate } from "@/lib/utils";
 /* eslint-disable @next/next/no-img-element */
-export type Ev = { id: string; title: string; description: string | null; starts_at: string; ends_at: string | null; location: string | null; image_url: string | null; category: string; responsible: string | null; status: string; ministry?: string; href?: string };
+export type Ev = { id: string; title: string; description: string | null; starts_at: string; ends_at: string | null; location: string | null; image_url: string | null; category: string; responsible: string | null; status: string; ministry?: string; href?: string; readonly?: boolean };
 const WD = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const key = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
@@ -21,13 +21,14 @@ export function CalendarView({ events }: { events: Ev[] }) {
     else if (view === "semana") { const d = new Date(cur.y, cur.m - 1, cur.d + 7 * n); setCur({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }); }
     else setCur({ ...cur, y: cur.y + n, m: 1, d: 1 });
   };
-  const Chip = ({ e }: { e: Ev }) => <button onClick={(ev) => { ev.stopPropagation(); setSel(e); }} className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium ${e.status === "cancelado" ? "bg-red-50 text-red-700 line-through" : e.ministry ? "bg-ink text-white" : "bg-pine-soft text-pine-dark"}`}>{fmtTime(e.starts_at)} {e.title}</button>;
+  const Chip = ({ e }: { e: Ev }) => <button onClick={(ev) => { ev.stopPropagation(); setSel(e); }} className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium ${e.status === "cancelado" ? "bg-red-50 text-red-700 line-through" : e.readonly ? "border border-ink bg-white text-ink" : e.ministry ? "bg-ink text-white" : "bg-pine-soft text-pine-dark"}`}>{fmtTime(e.starts_at)} {e.title}</button>;
   const Info = ({ e }: { e: Ev }) => (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2"><span className="chip">{e.category}</span>{e.status === "cancelado" && <span className="chip !bg-red-100 !text-red-800">Cancelado</span>}</div>
       <p className="font-semibold text-pine">{fmtDate(e.starts_at, { weekday: "long", day: "numeric", month: "long" })} · {fmtTime(e.starts_at)}{e.ends_at ? ` às ${fmtTime(e.ends_at)}` : ""}</p>
       {e.location && <p className="flex items-center gap-1.5 text-sm"><MapPin size={15} />{e.location}</p>}{e.responsible && <p className="flex items-center gap-1.5 text-sm"><User size={15} />{e.responsible}</p>}
       {e.description && <p className="whitespace-pre-line pt-1 text-ink/75">{e.description}</p>}
+      {e.readonly && <p className="rounded-xl bg-mist p-3 text-sm text-ink/70">Reunião de outro ministério. Aparece para você, como líder, só para evitar choque de datas. A confirmação de presença é apenas para os participantes do grupo.</p>}
       {e.href && <Link href={e.href} className="btn mt-2 w-full">Ver detalhes e confirmar presença</Link>}
     </div>);
   const title = view === "ano" ? String(cur.y) : view === "semana" ? (() => { const s = new Date(cur.y, cur.m - 1, cur.d - new Date(cur.y, cur.m - 1, cur.d).getDay()); return `Semana de ${s.getDate()} de ${MONTHS[s.getMonth()]}`; })() : `${MONTHS[cur.m - 1]} ${cur.y}`;
@@ -42,7 +43,7 @@ export function CalendarView({ events }: { events: Ev[] }) {
             className={`min-h-[4.5rem] border-b border-r border-line/70 p-1 md:min-h-28 ${!d ? "bg-mist/50" : ""} ${evs.length ? "cursor-pointer hover:bg-mist/60" : ""}`}>
             {d && <span className={`mb-1 inline-grid h-6 w-6 place-items-center rounded-full text-xs ${today ? "bg-pine font-bold text-white" : ""}`}>{d}</span>}
             <div className="hidden space-y-0.5 md:block">{evs.slice(0, 3).map((e) => <Chip key={e.id} e={e} />)}{evs.length > 3 && <p className="text-[11px] text-ink/50">+{evs.length - 3} mais</p>}</div>
-            <div className="flex flex-wrap gap-1 md:hidden">{evs.map((e) => <span key={e.id} className={`h-2.5 w-2.5 rounded-full ${e.ministry ? "bg-ink" : "bg-pine"}`} />)}</div>
+            <div className="flex flex-wrap gap-1 md:hidden">{evs.map((e) => <span key={e.id} className={`h-2.5 w-2.5 rounded-full ${e.readonly ? "border-2 border-ink bg-white" : e.ministry ? "bg-ink" : "bg-pine"}`} />)}</div>
           </div>); })}</div></div>);
   };
   const week = () => {
@@ -69,7 +70,7 @@ export function CalendarView({ events }: { events: Ev[] }) {
           <h2 className="ml-2 text-xl md:text-2xl">{title}</h2></div>
         <div className="flex rounded-xl border border-line bg-white p-1 text-sm">{(["mes", "semana", "lista", "ano"] as const).map((v) => <button key={v} onClick={() => setView(v)} className={`rounded-lg px-3 py-1.5 font-medium capitalize ${view === v ? "bg-pine text-white" : ""}`}>{v === "mes" ? "Mês" : v}</button>)}</div>
       </div>
-      {events.some((e) => e.ministry) && <p className="flex items-center gap-2 text-xs text-ink/60"><span className="h-2.5 w-2.5 rounded-full bg-ink" />Reuniões dos seus ministérios (só o seu grupo vê)</p>}
+      {events.some((e) => e.ministry) && <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink/60">{events.some((e) => e.ministry && !e.readonly) && <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-ink" />Reuniões dos seus ministérios</span>}{events.some((e) => e.readonly) && <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full border-2 border-ink bg-white" />Reuniões de outros ministérios (só para você ver as datas)</span>}</p>}
       {view === "mes" ? month() : view === "semana" ? week() : view === "lista" ? list() : year()}
       {day && (() => {
         const list = (byDay[day] ?? []).slice().sort((a, b) => a.starts_at.localeCompare(b.starts_at));

@@ -6,6 +6,7 @@ Next.js 14 (App Router) + TypeScript + Tailwind + Supabase (Auth, Postgres, Stor
 1. Crie um projeto em supabase.com.
 2. No **SQL Editor**, rode `supabase/migrations/0001_schema.sql` e depois `0003_seguranca_aprovacoes.sql` (projeto novo).
    **Banco que já foi criado com a versão antiga?** Rode só `supabase/migrations/0002_fix_notify_and_theme.sql` (corrige o erro ao criar eventos/publicações e troca a cor de destaque para cinza). Pode rodar mais de uma vez.
+   **Rode também a `0010_agenda_de_reunioes_para_lideres.sql`** (agenda de reuniões para líderes).
    **Rode também a `0009_ministerio_detalhes_para_lideres.sql`** (só líderes e administradores veem quem respondeu).
    **Rode também a `0008_ministerios.sql`** (ministérios, mural do grupo, reuniões e enquetes).
    **Rode também a `0007_link_de_compartilhamento.sql`** (link público de publicações, avisos e eventos).
@@ -79,3 +80,9 @@ As reuniões publicadas no mural de um ministério aparecem na **Agenda** (e em 
 
 ## 13. Agenda: toque no dia
 Na Agenda (visão Mês), tocar em um dia que tem compromisso abre um painel com todos os eventos daquele dia: horário, local, responsável e a descrição completa (funciona no celular e no computador). Nas reuniões de ministério o painel traz o botão para confirmar presença.
+
+## 14. Quem vê as reuniões de ministério (0010)
+- **Membro comum da igreja:** não vê nenhuma reunião de ministério.
+- **Participante de um ministério:** vê na agenda só as reuniões do próprio ministério e pode confirmar presença.
+- **Líder de qualquer ministério:** vê as do próprio ministério (com confirmação de presença) e também as reuniões dos outros ministérios, **só como informação** (nome do ministério, título, data e local, sem descrição e sem confirmar), para não marcar datas em conflito. Aparecem com contorno preto na agenda.
+- **Administrador:** na agenda vê só as dos grupos de que participa; todas ficam em Admin → Ministérios → Abrir mural.
