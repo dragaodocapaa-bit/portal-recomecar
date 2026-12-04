@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { gcalUrl } from "@/lib/ics";
 import { ChevronLeft, ChevronRight, MapPin, User, X } from "lucide-react";
 import { MONTHS, brtParts, fmtTime, fmtDate } from "@/lib/utils";
 /* eslint-disable @next/next/no-img-element */
@@ -28,6 +29,12 @@ export function CalendarView({ events }: { events: Ev[] }) {
       <p className="font-semibold text-pine">{fmtDate(e.starts_at, { weekday: "long", day: "numeric", month: "long" })} · {fmtTime(e.starts_at)}{e.ends_at ? ` às ${fmtTime(e.ends_at)}` : ""}</p>
       {e.location && <p className="flex items-center gap-1.5 text-sm"><MapPin size={15} />{e.location}</p>}{e.responsible && <p className="flex items-center gap-1.5 text-sm"><User size={15} />{e.responsible}</p>}
       {e.description && <p className="whitespace-pre-line pt-1 text-ink/75">{e.description}</p>}
+      {!e.readonly && e.status !== "cancelado" && (
+        <div className="space-y-1.5 pt-1">
+          <div className="flex flex-wrap gap-2">
+            <a href={`/agenda/ics?id=${e.id}`} className="btn-ghost flex-1 justify-center">Adicionar ao calendário do celular</a>
+            <a href={gcalUrl({ uid: e.id, title: e.ministry ? `${e.ministry}: ${e.title}` : e.title, start: e.starts_at, end: e.ends_at, location: e.location, description: e.description })} target="_blank" rel="noopener noreferrer" className="btn-ghost flex-1 justify-center">Google Agenda</a></div>
+          <p className="text-xs text-ink/50">O calendário avisa 1 dia e 1 hora antes do evento.</p></div>)}
       {e.readonly && <p className="rounded-xl bg-mist p-3 text-sm text-ink/70">Reunião de outro ministério. Aparece para você, como líder, só para evitar choque de datas. A confirmação de presença é apenas para os participantes do grupo.</p>}
       {e.href && <Link href={e.href} className="btn mt-2 w-full">Ver detalhes e confirmar presença</Link>}
     </div>);

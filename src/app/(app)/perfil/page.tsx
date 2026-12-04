@@ -20,6 +20,7 @@ export default async function Page() {
           <div className="grid grid-cols-[1fr_5rem] gap-3"><div><label className="label">Cidade</label><input name="city" defaultValue={p.city ?? ""} className="input" /></div><div><label className="label">UF</label><input name="state" maxLength={2} defaultValue={p.state ?? ""} className="input" /></div></div>
           <div className="sm:col-span-2"><label className="label">Nova foto (até 2 MB)</label><input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" className="input" /></div>
           <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="show_birthday" defaultChecked={p.show_birthday} className="h-4 w-4 accent-[#262626]" />Permitir que meu aniversário apareça para os membros</label>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="notify_email" defaultChecked={p.notify_email !== false} className="h-4 w-4 accent-[#262626]" />Receber e-mails de eventos, reuniões e lembretes</label>
           <div className="sm:col-span-2"><Submit>Salvar alterações</Submit></div>
         </ActionForm></section>
       <section className="card p-5"><h2 className="mb-3 text-xl">Alterar senha</h2>

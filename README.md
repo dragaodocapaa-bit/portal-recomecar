@@ -6,6 +6,7 @@ Next.js 14 (App Router) + TypeScript + Tailwind + Supabase (Auth, Postgres, Stor
 1. Crie um projeto em supabase.com.
 2. No **SQL Editor**, rode `supabase/migrations/0001_schema.sql` e depois `0003_seguranca_aprovacoes.sql` (projeto novo).
    **Banco que já foi criado com a versão antiga?** Rode só `supabase/migrations/0002_fix_notify_and_theme.sql` (corrige o erro ao criar eventos/publicações e troca a cor de destaque para cinza). Pode rodar mais de uma vez.
+   **Rode também a `0011_email_e_lembretes.sql`** (opção de e-mail no perfil e controle de lembretes).
    **Rode também a `0010_agenda_de_reunioes_para_lideres.sql`** (agenda de reuniões para líderes).
    **Rode também a `0009_ministerio_detalhes_para_lideres.sql`** (só líderes e administradores veem quem respondeu).
    **Rode também a `0008_ministerios.sql`** (ministérios, mural do grupo, reuniões e enquetes).
@@ -86,3 +87,20 @@ Na Agenda (visão Mês), tocar em um dia que tem compromisso abre um painel com 
 - **Participante de um ministério:** vê na agenda só as reuniões do próprio ministério e pode confirmar presença.
 - **Líder de qualquer ministério:** vê as do próprio ministério (com confirmação de presença) e também as reuniões dos outros ministérios, **só como informação** (nome do ministério, título, data e local, sem descrição e sem confirmar), para não marcar datas em conflito. Aparecem com contorno preto na agenda.
 - **Administrador:** na agenda vê só as dos grupos de que participa; todas ficam em Admin → Ministérios → Abrir mural.
+
+## 15. Calendário do celular, e-mails e lembretes (0011)
+**Adicionar ao calendário:** ao abrir um evento na Agenda há os botões *Adicionar ao calendário do celular* (arquivo .ics, com alarmes de 1 dia e 1 hora antes) e *Google Agenda*.
+
+**E-mails automáticos** (pela API da Brevo, a mesma conta do SMTP do Supabase):
+- **Ao criar um evento público** (Admin → Agenda): e-mail para todos os membros aprovados. A caixa *Avisar todos os membros por e-mail* vem marcada.
+- **Ao publicar no mural de um ministério** (aviso, reunião ou enquete): e-mail só para os participantes daquele ministério. A caixa vem marcada.
+- **Lembrete diário** (08h, horário de Brasília): eventos públicos e reuniões de ministério das próximas ~30 horas. Eventos públicos vão para todos os membros; reuniões, só para o ministério. Cada item é lembrado uma única vez.
+- Eventos "somente com o link" nunca enviam e-mail. Criança recebe no e-mail do responsável (sem repetir o mesmo endereço). Cada pessoa pode desligar em **Perfil → Receber e-mails**.
+
+**Configuração na Vercel (Settings → Environment Variables):**
+- `BREVO_API_KEY`: chave de API da Brevo (Brevo → SMTP e API → Chaves de API → Gerar).
+- `EMAIL_FROM`: e-mail remetente já verificado na Brevo (o mesmo do SMTP).
+- `EMAIL_FROM_NAME` (opcional): nome que aparece, ex.: Recomeçar Church.
+- `CRON_SECRET`: qualquer texto longo e aleatório (a Vercel o envia sozinha ao rodar o lembrete diário).
+- `SUPABASE_SERVICE_ROLE_KEY` e `NEXT_PUBLIC_SITE_URL` já devem existir.
+Depois de adicionar as variáveis, faça um novo deploy. Plano gratuito da Brevo: 300 e-mails por dia.

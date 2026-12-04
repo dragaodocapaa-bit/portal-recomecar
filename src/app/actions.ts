@@ -1,10 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { buildMail, sendBulk, siteUrl, type Mail } from "@/lib/email";
+import { allMemberAddresses, ministryAddresses } from "@/lib/audience";
+import { gcalUrl } from "@/lib/ics";
 import { getSession, requireAdmin, requireFinance, requireUser } from "@/lib/auth";
 import { uploadImage } from "@/lib/upload";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
-import { brtToIso } from "@/lib/utils";
+import { brtToIso, fmtDate, fmtTime } from "@/lib/utils";
 
 type R = { error?: string; redirect?: string; ok?: boolean };
 const s = (fd: FormData, k: string) => { const v = fd.get(k); return typeof v === "string" ? v.trim() : ""; };
@@ -19,7 +22,7 @@ const dbErr = (error: { message: string } | null, msg = "Você não tem permiss�
 // ---------- PERFIL ----------
 export async function updateProfile(fd: FormData) { return guard(async () => {
   const { sb, user } = await requireUser();
-  const patch: Record<string, unknown> = { full_name: s(fd, "full_name"), phone: nz(s(fd, "phone")), birth_date: nz(s(fd, "birth_date")), address: nz(s(fd, "address")), cep: nz(s(fd, "cep")), city: nz(s(fd, "city")), state: nz(s(fd, "state").toUpperCase()), show_birthday: fd.get("show_birthday") === "on" };
+  const patch: Record<string, unknown> = { full_name: s(fd, "full_name"), phone: nz(s(fd, "phone")), birth_date: nz(s(fd, "birth_date")), address: nz(s(fd, "address")), cep: nz(s(fd, "cep")), city: nz(s(fd, "city")), state: nz(s(fd, "state").toUpperCase()), show_birthday: fd.get("show_birthday") === "on", notify_email: fd.get("notify_email") === "on" };
   if (["M", "F"].includes(s(fd, "gender"))) patch.gender = s(fd, "gender");
   if ((patch.full_name as string).length < 3) throw new Error("Informe seu nome completo.");
   const f = file(fd, "avatar"); if (f) patch.avatar_url = await uploadImage(sb, f, user.id, "avatars");
@@ -105,6 +108,12 @@ export async function saveEvent(fd: FormData) { return guard(async () => {
     const weeks = Math.min(Math.max(parseInt(s(fd, "repeat_weeks") || "1", 10) || 1, 1), 60);
     const rows = Array.from({ length: weeks }, (_, i) => ({ ...row, created_by: user.id, starts_at: new Date(new Date(starts).getTime() + i * 7 * 864e5).toISOString(), ends_at: ends ? new Date(new Date(ends).getTime() + i * 7 * 864e5).toISOString() : null }));
     const { error } = await sb.from("events").insert(rows); dbErr(error);
+    // e-mail para TODOS os membros (só eventos públicos e confirmados, e se a caixa "Avisar por e-mail" estiver marcada)
+    if (fd.get("notify_email") === "on" && row.visibility === "membros" && row.status === "confirmado") {
+      await mailSafe(allMemberAddresses(), buildMail({ subject: `Novo evento: ${row.title}`, tag: `Novo evento · ${row.category}`, title: String(row.title),
+        lines: [`Data: ${longWhen(starts)}${weeks > 1 ? ` (repete toda semana, ${weeks} vezes)` : ""}`, ...(row.location ? [`Local: ${row.location}`] : []), ...(row.responsible ? [`Responsável: ${row.responsible}`] : [])], body: row.description as string | null,
+        cta: { label: "Ver na agenda", url: `${siteUrl()}/agenda` }, extra: { label: "Adicionar ao Google Agenda", url: gcalUrl({ uid: "novo", title: String(row.title), start: starts, end: ends, location: row.location as string | null }) } }));
+    }
   }
   revalidatePath("/agenda"); revalidatePath("/dashboard"); revalidatePath("/admin/agenda"); return { redirect: "/admin/agenda" };
 }); }
@@ -127,6 +136,11 @@ export async function financeReport(de: string, ate: string): Promise<{ error: s
     return { prior, rows: (cur.data ?? []).map((x: any) => ({ occurred_on: x.occurred_on, type: x.type, amount: Number(x.amount), description: x.description, category: x.financial_categories?.name ?? null })) };
   } catch (e) { return { error: e instanceof Error && !e.message.startsWith("NEXT_") ? e.message : "Sem permissão para o financeiro." }; }
 }
+
+// ---------- E-MAILS ----------
+// Falha no envio nunca derruba a publicação: o item já foi salvo; só registramos o erro no log do servidor.
+async function mailSafe(addrs: Promise<string[]>, mail: Mail) { try { const r = await sendBulk(await addrs, mail); if (r.skipped) console.warn(r.skipped); } catch (e) { console.error("email:", e); } }
+const longWhen = (iso: string) => `${fmtDate(iso, { weekday: "long", day: "2-digit", month: "long" })} às ${fmtTime(iso)}`;
 
 // ---------- MINISTÉRIOS ----------
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -169,6 +183,15 @@ export async function saveMinistryPost(fd: FormData) { return guard(async () => 
   if (labels.length) {
     const { error: e2 } = await sb.from("ministry_poll_options").insert(labels.map((label, position) => ({ post_id: data!.id, label, position })));
     if (e2) { await sb.from("ministry_posts").delete().eq("id", data!.id); throw new Error("Não foi possível criar as opções."); }
+  }
+  // e-mail só para os participantes DESTE ministério (se a caixa "Avisar por e-mail" estiver marcada)
+  if (fd.get("notify_email") === "on") {
+    const { data: mn } = await sb.from("ministries").select("name").eq("id", mid).maybeSingle(); const name = mn?.name ?? "Ministério"; const link = `${siteUrl()}/ministerios/${mid}/${data!.id}`;
+    const mail = kind === "reuniao"
+      ? buildMail({ subject: `Nova reunião (${name}): ${title}`, tag: `Reunião · ${name}`, title, lines: [`Data: ${longWhen(row.event_at as string)}`, ...(row.location ? [`Local: ${row.location}`] : [])], body: row.body as string | null, cta: { label: "Ver e confirmar presença", url: link },
+          extra: { label: "Adicionar ao Google Agenda", url: gcalUrl({ uid: "novo", title: `${name}: ${title}`, start: row.event_at as string, location: row.location as string | null }) } })
+      : buildMail({ subject: `${kind === "enquete" ? "Nova enquete" : "Novo aviso"} (${name}): ${title}`, tag: `${kind === "enquete" ? "Enquete" : "Aviso"} · ${name}`, title, body: row.body as string | null, cta: { label: kind === "enquete" ? "Votar agora" : "Ler no portal", url: link } });
+    await mailSafe(ministryAddresses(mid), mail);
   }
   revalidatePath(`/ministerios/${mid}`);
 }); }

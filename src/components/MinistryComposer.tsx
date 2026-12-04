@@ -23,6 +23,7 @@ export function MinistryComposer({ ministryId }: { ministryId: string }) {
             <Field label="Opções (uma por linha, de 2 a 10)" full><textarea name="options" rows={4} required className="input" placeholder={"Sábado à noite\nDomingo depois do culto"} /></Field>
             <Field label="Encerra em (opcional)"><input type="datetime-local" name="closes_at" className="input" /></Field>
             <label className="flex items-center gap-2 text-sm sm:self-end"><input type="checkbox" name="multiple" className="h-4 w-4" />Permitir marcar mais de uma opção</label></>}
+          <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="notify_email" defaultChecked className="h-4 w-4" />Avisar os participantes deste ministério por e-mail</label>
           <div className="sm:col-span-2"><Submit>Publicar</Submit></div>
         </div>
       </ActionForm>

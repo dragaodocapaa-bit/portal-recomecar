@@ -27,6 +27,7 @@ export default async function Page({ searchParams: sp }: { searchParams: { novo?
             <Field label="Status"><select name="status" defaultValue={cur?.status ?? "confirmado"} className="input"><option value="confirmado">Confirmado</option><option value="cancelado">Cancelado</option></select></Field>
             <Field label="Imagem de divulgação (opcional)" full><input type="file" name="image" accept="image/jpeg,image/png,image/webp" className="input" /></Field>
             <VisibilityField def={cur?.visibility} />
+            {!cur && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="notify_email" defaultChecked className="h-4 w-4" />Avisar todos os membros por e-mail (só vale para evento público e confirmado)</label>}
             {!cur && <Field label="Repetir semanalmente (vezes, incluindo esta) — ex.: 52 para o ano todo"><input type="number" name="repeat_weeks" min={1} max={60} defaultValue={1} className="input" /></Field>}
             <div className="sm:col-span-2"><Submit>{cur ? "Salvar alterações" : "Cadastrar evento"}</Submit></div></ActionForm></section>)}
       <div className="flex gap-2 text-sm"><Link href="/admin/agenda" className={`chip ${!sp.todos ? "" : "opacity-60"}`}>Próximos</Link><Link href="/admin/agenda?todos=1" className={`chip ${sp.todos ? "" : "opacity-60"}`}>Todos</Link></div>
