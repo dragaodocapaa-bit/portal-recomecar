@@ -16,7 +16,7 @@ export async function middleware(req: NextRequest) {
   const { data: { user } } = await sb.auth.getUser();
   const path = req.nextUrl.pathname;
   const isPublic = PUBLIC.some((p) => path === p || path.startsWith(p + "/"));
-  if (!user && !isPublic) { const u = req.nextUrl.clone(); u.pathname = "/login"; u.search = ""; return NextResponse.redirect(u); }
+  if (!user && !isPublic) { const u = req.nextUrl.clone(); const dest = req.nextUrl.pathname + req.nextUrl.search; u.pathname = "/login"; u.search = dest.length > 1 ? `?next=${encodeURIComponent(dest)}` : ""; return NextResponse.redirect(u); }
   if (user && (path === "/login" || path === "/cadastro" || path === "/")) { const u = req.nextUrl.clone(); u.pathname = "/dashboard"; return NextResponse.redirect(u); }
   return res;
 }

@@ -18,7 +18,7 @@ function Form() {
     setLoading(false);
     if (error) return setErr(error.message.includes("Email not confirmed") ? "Seu acesso ainda não foi liberado. Confirme seu e-mail (veja sua caixa de entrada)." : "E-mail ou senha incorretos.");
     try { sessionStorage.setItem("rc-welcome", "1"); } catch {}
-    router.push("/dashboard"); router.refresh();
+    const next = sp.get("next"); router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard"); router.refresh();
   }
   return (
     <AuthFrame title="Entrar" subtitle="Acesse o portal da sua igreja.">

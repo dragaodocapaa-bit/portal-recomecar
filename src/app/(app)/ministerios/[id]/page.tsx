@@ -24,7 +24,7 @@ export default async function Page({ params }: { params: { id: string } }) {
         <div className="space-y-4 lg:col-span-2">
           {canManage && <MinistryComposer ministryId={m.id} />}
           {posts.length === 0 ? <Empty title="Nada publicado ainda" hint={canManage ? "Publique um aviso, marque uma reunião ou crie uma enquete para o grupo." : "Os avisos, reuniões e enquetes do grupo aparecem aqui."} /> :
-            posts.map((p) => <MinistryPostCard key={p.id} post={p} ministryId={m.id} canManage={canManage} isMember={isMember} memberCount={crew.length} />)}
+            posts.map((p) => <MinistryPostCard key={p.id} post={p} ministryId={m.id} ministryName={m.name} canManage={canManage} isMember={isMember} memberCount={crew.length} />)}
         </div>
         <aside className="card h-fit p-5"><h2 className="mb-3 text-xl">Participantes <span className="text-sm text-ink/50">({crew.length})</span></h2>
           <ul className="space-y-2.5">{crew.map((c) => <li key={c.id} className="flex items-center gap-3"><Avatar src={c.avatar} name={c.name} size={36} /><span className="min-w-0 flex-1 truncate text-sm">{c.name}</span>{c.role === "lider" && <span className="chip">Líder</span>}</li>)}</ul></aside>

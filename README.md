@@ -6,6 +6,7 @@ Next.js 14 (App Router) + TypeScript + Tailwind + Supabase (Auth, Postgres, Stor
 1. Crie um projeto em supabase.com.
 2. No **SQL Editor**, rode `supabase/migrations/0001_schema.sql` e depois `0003_seguranca_aprovacoes.sql` (projeto novo).
    **Banco que já foi criado com a versão antiga?** Rode só `supabase/migrations/0002_fix_notify_and_theme.sql` (corrige o erro ao criar eventos/publicações e troca a cor de destaque para cinza). Pode rodar mais de uma vez.
+   **Rode também a `0009_ministerio_detalhes_para_lideres.sql`** (só líderes e administradores veem quem respondeu).
    **Rode também a `0008_ministerios.sql`** (ministérios, mural do grupo, reuniões e enquetes).
    **Rode também a `0007_link_de_compartilhamento.sql`** (link público de publicações, avisos e eventos).
    **Rode também a `0006_sem_familia_crianca_contagem.sql`**: remove o cadastro de família do fluxo, cria os campos de sexo e e-mail do responsável (criança) e a contagem de homens/mulheres/crianças para o admin. Não apaga dados antigos de família.
@@ -67,3 +68,8 @@ Admin → Relatórios → **Exportar PDF** usa o mesmo padrão formal do finance
 - **Admin → Ministérios:** crie grupos (já vêm Louvor, Jovens, Mulheres, Homens, Diaconato, Financeiro e Secretaria), adicione participantes e marque **líderes**.
 - **Mural do grupo** (menu Ministérios, para participantes): o líder (ou o administrador) publica **avisos**, **reuniões** (cada um marca Vou / Talvez / Não posso e todos veem quem confirmou) e **enquetes** (uma ou várias respostas, com encerramento opcional). Só participantes do ministério e administradores veem o conteúdo.
 - Clicar de novo na opção escolhida desmarca a resposta. Nas enquetes só aparecem as contagens; os nomes aparecem apenas nas reuniões.
+
+## 11. Link de uma publicação do ministério (0009)
+- Em cada aviso, reunião ou enquete do mural, líderes e administradores têm **Copiar mensagem** e o botão do WhatsApp: o link abre direto aquela publicação para a pessoa responder.
+- O link **exige login** e só funciona para participantes do ministério (quem não está no grupo vê um aviso de acesso restrito). Quem não estiver logado entra e volta automaticamente para o link.
+- **Detalhes das respostas** (nomes, horário e quem ainda não respondeu) aparecem só para líderes do ministério e administradores. Os demais participantes veem apenas as contagens.
