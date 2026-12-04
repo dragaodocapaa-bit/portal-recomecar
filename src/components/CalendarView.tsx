@@ -13,6 +13,7 @@ export function CalendarView({ events }: { events: Ev[] }) {
   const [view, setView] = useState<"mes" | "semana" | "lista" | "ano">("mes");
   const [cur, setCur] = useState({ y: t.y, m: t.m, d: t.d });
   const [sel, setSel] = useState<Ev | null>(null);
+  const [day, setDay] = useState<string | null>(null);
   const byDay = useMemo(() => { const m: Record<string, Ev[]> = {}; events.forEach((e) => (m[brtParts(e.starts_at).key] ||= []).push(e)); return m; }, [events]);
   const dim = (y: number, m: number) => new Date(y, m, 0).getDate();
   const shift = (n: number) => {
@@ -20,7 +21,15 @@ export function CalendarView({ events }: { events: Ev[] }) {
     else if (view === "semana") { const d = new Date(cur.y, cur.m - 1, cur.d + 7 * n); setCur({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }); }
     else setCur({ ...cur, y: cur.y + n, m: 1, d: 1 });
   };
-  const Chip = ({ e }: { e: Ev }) => <button onClick={() => setSel(e)} className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium ${e.status === "cancelado" ? "bg-red-50 text-red-700 line-through" : e.ministry ? "bg-ink text-white" : "bg-pine-soft text-pine-dark"}`}>{fmtTime(e.starts_at)} {e.title}</button>;
+  const Chip = ({ e }: { e: Ev }) => <button onClick={(ev) => { ev.stopPropagation(); setSel(e); }} className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium ${e.status === "cancelado" ? "bg-red-50 text-red-700 line-through" : e.ministry ? "bg-ink text-white" : "bg-pine-soft text-pine-dark"}`}>{fmtTime(e.starts_at)} {e.title}</button>;
+  const Info = ({ e }: { e: Ev }) => (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2"><span className="chip">{e.category}</span>{e.status === "cancelado" && <span className="chip !bg-red-100 !text-red-800">Cancelado</span>}</div>
+      <p className="font-semibold text-pine">{fmtDate(e.starts_at, { weekday: "long", day: "numeric", month: "long" })} · {fmtTime(e.starts_at)}{e.ends_at ? ` às ${fmtTime(e.ends_at)}` : ""}</p>
+      {e.location && <p className="flex items-center gap-1.5 text-sm"><MapPin size={15} />{e.location}</p>}{e.responsible && <p className="flex items-center gap-1.5 text-sm"><User size={15} />{e.responsible}</p>}
+      {e.description && <p className="whitespace-pre-line pt-1 text-ink/75">{e.description}</p>}
+      {e.href && <Link href={e.href} className="btn mt-2 w-full">Ver detalhes e confirmar presença</Link>}
+    </div>);
   const title = view === "ano" ? String(cur.y) : view === "semana" ? (() => { const s = new Date(cur.y, cur.m - 1, cur.d - new Date(cur.y, cur.m - 1, cur.d).getDay()); return `Semana de ${s.getDate()} de ${MONTHS[s.getMonth()]}`; })() : `${MONTHS[cur.m - 1]} ${cur.y}`;
 
   const month = () => {
@@ -29,10 +38,11 @@ export function CalendarView({ events }: { events: Ev[] }) {
     return (
       <div className="card overflow-hidden"><div className="grid grid-cols-7 border-b border-line bg-mist text-center text-xs font-semibold text-ink/60">{WD.map((w) => <div key={w} className="py-2">{w}</div>)}</div>
         <div className="grid grid-cols-7">{cells.map((d, i) => { const evs = d ? byDay[key(cur.y, cur.m, d)] ?? [] : []; const today = d && key(cur.y, cur.m, d) === t.key; return (
-          <div key={i} className={`min-h-[4.5rem] border-b border-r border-line/70 p-1 md:min-h-28 ${!d ? "bg-mist/50" : ""}`}>
+          <div key={i} {...(evs.length ? { role: "button", tabIndex: 0, "aria-label": `Dia ${d}: ${evs.length} compromisso(s). Toque para ver os detalhes`, onClick: () => setDay(key(cur.y, cur.m, d!)), onKeyDown: (ev: React.KeyboardEvent) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); setDay(key(cur.y, cur.m, d!)); } } } : {})}
+            className={`min-h-[4.5rem] border-b border-r border-line/70 p-1 md:min-h-28 ${!d ? "bg-mist/50" : ""} ${evs.length ? "cursor-pointer hover:bg-mist/60" : ""}`}>
             {d && <span className={`mb-1 inline-grid h-6 w-6 place-items-center rounded-full text-xs ${today ? "bg-pine font-bold text-white" : ""}`}>{d}</span>}
             <div className="hidden space-y-0.5 md:block">{evs.slice(0, 3).map((e) => <Chip key={e.id} e={e} />)}{evs.length > 3 && <p className="text-[11px] text-ink/50">+{evs.length - 3} mais</p>}</div>
-            <div className="flex flex-wrap gap-0.5 md:hidden">{evs.map((e) => <button key={e.id} aria-label={e.title} onClick={() => setSel(e)} className={`h-2 w-2 rounded-full ${e.ministry ? "bg-ink" : "bg-pine"}`} />)}</div>
+            <div className="flex flex-wrap gap-1 md:hidden">{evs.map((e) => <span key={e.id} className={`h-2.5 w-2.5 rounded-full ${e.ministry ? "bg-ink" : "bg-pine"}`} />)}</div>
           </div>); })}</div></div>);
   };
   const week = () => {
@@ -61,16 +71,25 @@ export function CalendarView({ events }: { events: Ev[] }) {
       </div>
       {events.some((e) => e.ministry) && <p className="flex items-center gap-2 text-xs text-ink/60"><span className="h-2.5 w-2.5 rounded-full bg-ink" />Reuniões dos seus ministérios (só o seu grupo vê)</p>}
       {view === "mes" ? month() : view === "semana" ? week() : view === "lista" ? list() : year()}
+      {day && (() => {
+        const list = (byDay[day] ?? []).slice().sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+        return (
+          <div className="fixed inset-0 z-[90] grid place-items-end bg-ink/40 p-0 sm:place-items-center sm:p-4" onClick={() => setDay(null)}>
+            <div role="dialog" aria-modal className="card max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-b-none sm:rounded-b-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white p-4"><h3 className="text-xl first-letter:uppercase">{fmtDate(`${day}T12:00:00-03:00`, { weekday: "long", day: "numeric", month: "long" })}</h3><button aria-label="Fechar" onClick={() => setDay(null)}><X /></button></div>
+              <ul className="divide-y divide-line">{list.map((e) => (
+                <li key={e.id} className="space-y-2 p-4">
+                  {e.image_url && <img src={e.image_url} alt="" className="max-h-48 w-full rounded-xl object-cover" />}
+                  <h4 className={`text-lg font-semibold ${e.status === "cancelado" ? "line-through text-ink/50" : ""}`}>{e.title}</h4><Info e={e} />
+                </li>))}</ul>
+            </div></div>);
+      })()}
       {sel && (
         <div className="fixed inset-0 z-[90] grid place-items-end bg-ink/40 p-0 sm:place-items-center sm:p-4" onClick={() => setSel(null)}>
           <div role="dialog" aria-modal className="card max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-b-none sm:rounded-b-2xl" onClick={(e) => e.stopPropagation()}>
             {sel.image_url && <img src={sel.image_url} alt={sel.title} className="max-h-60 w-full object-cover" />}
             <div className="space-y-2 p-5"><div className="flex items-start justify-between gap-3"><h3 className="text-2xl">{sel.title}</h3><button aria-label="Fechar" onClick={() => setSel(null)}><X /></button></div>
-              <div className="flex flex-wrap gap-2"><span className="chip">{sel.category}</span>{sel.status === "cancelado" && <span className="chip !bg-red-100 !text-red-800">Cancelado</span>}</div>
-              <p className="font-semibold text-pine">{fmtDate(sel.starts_at, { weekday: "long", day: "numeric", month: "long" })} · {fmtTime(sel.starts_at)}{sel.ends_at ? ` às ${fmtTime(sel.ends_at)}` : ""}</p>
-              {sel.location && <p className="flex items-center gap-1.5 text-sm"><MapPin size={15} />{sel.location}</p>}{sel.responsible && <p className="flex items-center gap-1.5 text-sm"><User size={15} />{sel.responsible}</p>}
-              {sel.description && <p className="whitespace-pre-line pt-1 text-ink/75">{sel.description}</p>}
-              {sel.href && <Link href={sel.href} className="btn mt-2 w-full">Ver detalhes e confirmar presença</Link>}</div>
+              <Info e={sel} /></div>
           </div></div>)}
     </div>
   );

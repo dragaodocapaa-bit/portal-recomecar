@@ -76,3 +76,6 @@ Admin → Relatórios → **Exportar PDF** usa o mesmo padrão formal do finance
 
 ## 12. Reuniões dos ministérios na agenda
 As reuniões publicadas no mural de um ministério aparecem na **Agenda** (e em "Próximos eventos" do início) de cada participante daquele ministério, em preto e com a etiqueta "Ministério · Nome". Quem não participa do grupo não vê (nem o administrador, a menos que também seja participante). Ao tocar na reunião, o botão leva para confirmar presença. Os eventos públicos da igreja continuam aparecendo para todos.
+
+## 13. Agenda: toque no dia
+Na Agenda (visão Mês), tocar em um dia que tem compromisso abre um painel com todos os eventos daquele dia: horário, local, responsável e a descrição completa (funciona no celular e no computador). Nas reuniões de ministério o painel traz o botão para confirmar presença.
