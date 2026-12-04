@@ -73,3 +73,6 @@ Admin → Relatórios → **Exportar PDF** usa o mesmo padrão formal do finance
 - Em cada aviso, reunião ou enquete do mural, líderes e administradores têm **Copiar mensagem** e o botão do WhatsApp: o link abre direto aquela publicação para a pessoa responder.
 - O link **exige login** e só funciona para participantes do ministério (quem não está no grupo vê um aviso de acesso restrito). Quem não estiver logado entra e volta automaticamente para o link.
 - **Detalhes das respostas** (nomes, horário e quem ainda não respondeu) aparecem só para líderes do ministério e administradores. Os demais participantes veem apenas as contagens.
+
+## 12. Reuniões dos ministérios na agenda
+As reuniões publicadas no mural de um ministério aparecem na **Agenda** (e em "Próximos eventos" do início) de cada participante daquele ministério, em preto e com a etiqueta "Ministério · Nome". Quem não participa do grupo não vê (nem o administrador, a menos que também seja participante). Ao tocar na reunião, o botão leva para confirmar presença. Os eventos públicos da igreja continuam aparecendo para todos.

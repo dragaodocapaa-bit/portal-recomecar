@@ -1,9 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight, MapPin, User, X } from "lucide-react";
 import { MONTHS, brtParts, fmtTime, fmtDate } from "@/lib/utils";
 /* eslint-disable @next/next/no-img-element */
-export type Ev = { id: string; title: string; description: string | null; starts_at: string; ends_at: string | null; location: string | null; image_url: string | null; category: string; responsible: string | null; status: string };
+export type Ev = { id: string; title: string; description: string | null; starts_at: string; ends_at: string | null; location: string | null; image_url: string | null; category: string; responsible: string | null; status: string; ministry?: string; href?: string };
 const WD = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const key = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
@@ -19,7 +20,7 @@ export function CalendarView({ events }: { events: Ev[] }) {
     else if (view === "semana") { const d = new Date(cur.y, cur.m - 1, cur.d + 7 * n); setCur({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }); }
     else setCur({ ...cur, y: cur.y + n, m: 1, d: 1 });
   };
-  const Chip = ({ e }: { e: Ev }) => <button onClick={() => setSel(e)} className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium ${e.status === "cancelado" ? "bg-red-50 text-red-700 line-through" : "bg-pine-soft text-pine-dark"}`}>{fmtTime(e.starts_at)} {e.title}</button>;
+  const Chip = ({ e }: { e: Ev }) => <button onClick={() => setSel(e)} className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium ${e.status === "cancelado" ? "bg-red-50 text-red-700 line-through" : e.ministry ? "bg-ink text-white" : "bg-pine-soft text-pine-dark"}`}>{fmtTime(e.starts_at)} {e.title}</button>;
   const title = view === "ano" ? String(cur.y) : view === "semana" ? (() => { const s = new Date(cur.y, cur.m - 1, cur.d - new Date(cur.y, cur.m - 1, cur.d).getDay()); return `Semana de ${s.getDate()} de ${MONTHS[s.getMonth()]}`; })() : `${MONTHS[cur.m - 1]} ${cur.y}`;
 
   const month = () => {
@@ -31,7 +32,7 @@ export function CalendarView({ events }: { events: Ev[] }) {
           <div key={i} className={`min-h-[4.5rem] border-b border-r border-line/70 p-1 md:min-h-28 ${!d ? "bg-mist/50" : ""}`}>
             {d && <span className={`mb-1 inline-grid h-6 w-6 place-items-center rounded-full text-xs ${today ? "bg-pine font-bold text-white" : ""}`}>{d}</span>}
             <div className="hidden space-y-0.5 md:block">{evs.slice(0, 3).map((e) => <Chip key={e.id} e={e} />)}{evs.length > 3 && <p className="text-[11px] text-ink/50">+{evs.length - 3} mais</p>}</div>
-            <div className="flex flex-wrap gap-0.5 md:hidden">{evs.map((e) => <button key={e.id} aria-label={e.title} onClick={() => setSel(e)} className="h-2 w-2 rounded-full bg-pine" />)}</div>
+            <div className="flex flex-wrap gap-0.5 md:hidden">{evs.map((e) => <button key={e.id} aria-label={e.title} onClick={() => setSel(e)} className={`h-2 w-2 rounded-full ${e.ministry ? "bg-ink" : "bg-pine"}`} />)}</div>
           </div>); })}</div></div>);
   };
   const week = () => {
@@ -58,6 +59,7 @@ export function CalendarView({ events }: { events: Ev[] }) {
           <h2 className="ml-2 text-xl md:text-2xl">{title}</h2></div>
         <div className="flex rounded-xl border border-line bg-white p-1 text-sm">{(["mes", "semana", "lista", "ano"] as const).map((v) => <button key={v} onClick={() => setView(v)} className={`rounded-lg px-3 py-1.5 font-medium capitalize ${view === v ? "bg-pine text-white" : ""}`}>{v === "mes" ? "Mês" : v}</button>)}</div>
       </div>
+      {events.some((e) => e.ministry) && <p className="flex items-center gap-2 text-xs text-ink/60"><span className="h-2.5 w-2.5 rounded-full bg-ink" />Reuniões dos seus ministérios (só o seu grupo vê)</p>}
       {view === "mes" ? month() : view === "semana" ? week() : view === "lista" ? list() : year()}
       {sel && (
         <div className="fixed inset-0 z-[90] grid place-items-end bg-ink/40 p-0 sm:place-items-center sm:p-4" onClick={() => setSel(null)}>
@@ -67,7 +69,8 @@ export function CalendarView({ events }: { events: Ev[] }) {
               <div className="flex flex-wrap gap-2"><span className="chip">{sel.category}</span>{sel.status === "cancelado" && <span className="chip !bg-red-100 !text-red-800">Cancelado</span>}</div>
               <p className="font-semibold text-pine">{fmtDate(sel.starts_at, { weekday: "long", day: "numeric", month: "long" })} · {fmtTime(sel.starts_at)}{sel.ends_at ? ` às ${fmtTime(sel.ends_at)}` : ""}</p>
               {sel.location && <p className="flex items-center gap-1.5 text-sm"><MapPin size={15} />{sel.location}</p>}{sel.responsible && <p className="flex items-center gap-1.5 text-sm"><User size={15} />{sel.responsible}</p>}
-              {sel.description && <p className="whitespace-pre-line pt-1 text-ink/75">{sel.description}</p>}</div>
+              {sel.description && <p className="whitespace-pre-line pt-1 text-ink/75">{sel.description}</p>}
+              {sel.href && <Link href={sel.href} className="btn mt-2 w-full">Ver detalhes e confirmar presença</Link>}</div>
           </div></div>)}
     </div>
   );

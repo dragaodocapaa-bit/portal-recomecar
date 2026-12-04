@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { myMinistryMeetings } from "@/lib/ministryEvents";
 import { Users, CalendarDays, Pin } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { PostCarousel } from "@/components/PostCarousel";
@@ -9,21 +10,23 @@ import { fmtDate, fmtTime, MONTHS, nowBrt } from "@/lib/utils";
 export default async function Dashboard() {
   const { sb, profile, isAdmin } = await requireUser();
   const now = new Date().toISOString(); const m = nowBrt().m;
-  const [posts, anns, evts, bd, st, welcome] = await Promise.all([
+  const [posts, anns, evts, bd, st, welcome, meetings] = await Promise.all([
     sb.from("posts").select("*").eq("visibility", "membros").lte("published_at", now).order("featured", { ascending: false }).order("published_at", { ascending: false }).limit(9),
     sb.from("announcements").select("*").eq("visibility", "membros").lte("published_at", now).or(`expires_at.is.null,expires_at.gt.${now}`).order("pinned", { ascending: false }).order("published_at", { ascending: false }).limit(5),
     sb.from("events").select("*").eq("visibility", "membros").gte("starts_at", now).neq("status", "cancelado").order("starts_at").limit(8),
     sb.rpc("birthdays", { p_month: m }),
     sb.rpc("church_stats"),
     sb.from("app_settings").select("value").eq("key", "welcome_message").maybeSingle(),
+    myMinistryMeetings(sb, profile.id, now, undefined, 8),
   ]);
+  const upcoming = [...(evts.data ?? []), ...meetings].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).slice(0, 8);
   const list = posts.data ?? []; const stats = st.data?.[0];
   const slides = list.map((p) => ({
     id: p.id as string, title: p.title as string, description: (p.description ?? null) as string | null, cover_url: (p.cover_url ?? null) as string | null,
     category: p.category as string, cta_url: (p.cta_url ?? null) as string | null, cta_label: (p.cta_label ?? null) as string | null,
     when: (p.event_date ? fmtDate(p.event_date + "T12:00:00-03:00", { day: "2-digit", month: "long" }) + (p.event_time ? ` · ${p.event_time.slice(0, 5)}` : "") : fmtDate(p.published_at)) as string,
   }));
-  const eventSlides = (evts.data ?? []).map((e) => ({
+  const eventSlides = upcoming.map((e) => ({
     id: e.id as string, title: e.title as string, image_url: (e.image_url ?? null) as string | null, category: (e.category ?? "Evento") as string,
     day: fmtDate(e.starts_at, { day: "2-digit" }), month: fmtDate(e.starts_at, { month: "short" }).replace(".", ""),
     weekday: fmtDate(e.starts_at, { weekday: "short" }).replace(".", ""), time: fmtTime(e.starts_at), location: (e.location ?? null) as string | null,
@@ -39,7 +42,7 @@ export default async function Dashboard() {
       </section>
 
       <section className="grid grid-cols-2 gap-3">
-        {[...(isAdmin ? [[Users, "Membros", stats?.members]] : []), [CalendarDays, "Próximos eventos", evts.data?.length ?? 0]].map(([I, l, v]: any) => (
+        {[...(isAdmin ? [[Users, "Membros", stats?.members]] : []), [CalendarDays, "Próximos eventos", upcoming.length]].map(([I, l, v]: any) => (
           <div key={l} className="card flex items-center gap-3 p-4"><span className="grid h-10 w-10 place-items-center rounded-xl bg-pine-soft text-pine"><I size={19} /></span><div><p className="font-display text-2xl leading-none">{v ?? 0}</p><p className="text-xs text-ink/60">{l}</p></div></div>))}
       </section>
 
