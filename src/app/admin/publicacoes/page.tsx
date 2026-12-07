@@ -30,7 +30,7 @@ export default async function Page({ searchParams: sp }: { searchParams: { novo?
             <Field label="Texto do botão (opcional)"><input name="cta_label" defaultValue={cur?.cta_label ?? ""} placeholder="Quero participar" className="input" /></Field>
             <Field label="Link do botão (opcional)"><input type="url" name="cta_url" defaultValue={cur?.cta_url ?? ""} placeholder="https://" className="input" /></Field>
             <VisibilityField def={cur?.visibility} />
-            <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="notify_email" defaultChecked={cur ? !!cur.notify_email : true} className="h-4 w-4 accent-[#262626]" />Avisar todos os membros por e-mail agora e lembrar 1 dia e algumas horas antes da data do evento (só vale para "Todos os membros"; se a publicação for agendada, o e-mail sai na hora marcada)</label>
+            <p className="text-sm text-ink/60 sm:col-span-2">Ao publicar, todos os membros recebem um e-mail com o título e a descrição (publicação agendada: o e-mail sai na hora marcada). Se tiver data do evento, há lembrete 1 dia e algumas horas antes. Publicação "somente com o link" não envia e-mail.</p>
             <Check name="featured" label="Destacar no topo do dashboard" def={cur?.featured} />
             <div className="sm:col-span-2"><Submit>{cur ? "Salvar alterações" : "Publicar"}</Submit></div>
           </ActionForm></section>)}

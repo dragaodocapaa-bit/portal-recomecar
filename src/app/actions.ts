@@ -80,11 +80,11 @@ export async function setAccountStatus(id: string, status: "aprovado" | "recusad
 export async function savePost(fd: FormData) { return guard(async () => {
   const { sb, user } = await requireAdmin(); const id = s(fd, "id");
   if (!s(fd, "title")) throw new Error("Informe o título.");
-  const row: Record<string, unknown> = { title: s(fd, "title"), description: nz(s(fd, "description")), category: s(fd, "category") || "Geral", event_date: nz(s(fd, "event_date")), event_time: nz(s(fd, "event_time")), cta_label: nz(s(fd, "cta_label")), cta_url: nz(s(fd, "cta_url")), featured: fd.get("featured") === "on", visibility: s(fd, "visibility") === "link" ? "link" : "membros", notify_email: fd.get("notify_email") === "on", published_at: s(fd, "published_at") ? brtToIso(s(fd, "published_at")) : new Date().toISOString() };
+  const row: Record<string, unknown> = { title: s(fd, "title"), description: nz(s(fd, "description")), category: s(fd, "category") || "Geral", event_date: nz(s(fd, "event_date")), event_time: nz(s(fd, "event_time")), cta_label: nz(s(fd, "cta_label")), cta_url: nz(s(fd, "cta_url")), featured: fd.get("featured") === "on", visibility: s(fd, "visibility") === "link" ? "link" : "membros", published_at: s(fd, "published_at") ? brtToIso(s(fd, "published_at")) : new Date().toISOString() };
   const url = row.cta_url as string | null; if (url && !/^https?:\/\//i.test(url)) throw new Error("O link do botão deve começar com http:// ou https://");
   const img = await uploadImage(sb, file(fd, "cover"), "posts"); if (img) row.cover_url = img;
-  let pid = id; if (id) { const { error } = await sb.from("posts").update(row).eq("id", id); dbErr(error); } else { const { data, error } = await sb.from("posts").insert({ ...row, created_by: user.id }).select("id").single(); dbErr(error); pid = data!.id; }
-  await notifyNewIfDue("posts", pid); // e-mail para todos os membros, se marcado (publicação agendada: o cron envia na hora certa)
+  let pid = id; if (id) { const { error } = await sb.from("posts").update(row).eq("id", id); dbErr(error); } else { const { data, error } = await sb.from("posts").insert({ ...row, notify_email: true, created_by: user.id }).select("id").single(); dbErr(error); pid = data!.id; }
+  await notifyNewIfDue("posts", pid); // toda publicação nova manda e-mail para todos os membros (agendada: o cron envia na hora certa)
   revalidatePath("/dashboard"); revalidatePath("/admin/publicacoes"); return { redirect: "/admin/publicacoes" };
 }); }
 export async function deletePost(id: string) { return guard(async () => { const { sb } = await requireAdmin(); const { error } = await sb.from("posts").delete().eq("id", id); dbErr(error); revalidatePath("/dashboard"); revalidatePath("/admin/publicacoes"); }); }

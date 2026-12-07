@@ -32,8 +32,8 @@ function mailFor(it: Item, stage: Stage, now = new Date()): Mail {
   const gcal = it.eventAt && !it.dateOnly ? { label: "Adicionar ao Google Agenda", url: gcalUrl({ uid: it.id, title: it.title, start: it.eventAt }) } : undefined;
   const extra = !isAviso && it.ctaUrl ? { label: it.ctaLabel || "Saiba mais", url: it.ctaUrl } : gcal;
   if (stage === "novo") return buildMail({
-    subject: isAviso ? `${it.urgent ? "Aviso urgente" : "Novo aviso"}: ${it.title}` : `Acontece na Recomeçar: ${it.title}`,
-    tag: isAviso ? `${it.urgent ? "Aviso urgente" : "Aviso"} · ${it.category}` : `Publicação · ${it.category}`, title: it.title, lines, body: it.text,
+    subject: isAviso ? `${it.urgent ? "Aviso urgente" : "Novo aviso"}: ${it.title}` : `Nova publicação: ${it.title}`,
+    tag: isAviso ? `${it.urgent ? "Aviso urgente" : "Aviso"} · ${it.category}` : `Nova publicação · ${it.category}`, title: it.title, lines, body: it.text,
     cta: { label: isAviso ? "Ler no portal" : "Ver no portal", url: link }, extra });
   const today = it.eventAt && dayKey(new Date(it.eventAt)) === dayKey(now);
   const when = it.eventAt ? `${today ? "hoje" : "amanhã"}${it.dateOnly ? "" : ` às ${fmtTime(it.eventAt)}`}` : "";
