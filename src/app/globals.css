@@ -13,5 +13,7 @@ h1,h2,h3 { @apply font-display tracking-tight; }
   .chip { @apply inline-flex items-center rounded-full bg-pine-soft px-2.5 py-0.5 text-xs font-semibold text-pine-dark; }
   .skel { @apply relative overflow-hidden rounded-xl bg-line/70 before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_1.4s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/60 before:to-transparent; }
 }
+@keyframes hist-float { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: .75; } 88% { opacity: .45; } 100% { transform: translateY(-108vh); opacity: 0; } }
+@keyframes hist-kb { from { transform: scale(1); } to { transform: scale(1.09) translate(-1.2%, -1.2%); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media print { aside, nav, header, .no-print { display: none !important; } }

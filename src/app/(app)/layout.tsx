@@ -12,6 +12,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     { href: "/dashboard", label: "Início", icon: "home" },
     { href: "/agenda", label: "Agenda", icon: "cal" },
     { href: "/avisos", label: "Avisos", icon: "ann" },
+    { href: "/historia", label: "Nossa história", icon: "his" },
     ...((minCount ?? 0) > 0 || s.isAdmin ? [{ href: "/ministerios", label: "Ministérios", icon: "min" }] : []),
     { href: "/aniversariantes", label: "Aniversários", icon: "cake" },
     { href: "/perfil", label: "Perfil", icon: "user" },

@@ -104,3 +104,11 @@ Na Agenda (visão Mês), tocar em um dia que tem compromisso abre um painel com 
 - `CRON_SECRET`: qualquer texto longo e aleatório (a Vercel o envia sozinha ao rodar o lembrete diário).
 - `SUPABASE_SERVICE_ROLE_KEY` e `NEXT_PUBLIC_SITE_URL` já devem existir.
 Depois de adicionar as variáveis, faça um novo deploy. Plano gratuito da Brevo: 300 e-mails por dia.
+
+## 16. Nossa História
+- Menu **Nossa história** (e um cartão no início do portal): página em tela cheia, no escuro, que conta a história da igreja em 7 capítulos. O texto é escrito letra por letra conforme o membro rola; o broto de folha cresce, a data de 09/12/2024 "sobe" contando, as palavras-chave surgem e, no final, um contador mostra há quantos dias a igreja caminha. Há botão **Pular animações** e respeita a opção "reduzir movimento" do aparelho.
+- **Fotos:** Admin → Nossa história. Até 4 fotos por capítulo; elas aparecem suavemente (fora de foco para nítido) ao lado do texto. As fotos são reduzidas automaticamente antes de subir. Capítulo sem foto fica só com o texto.
+- O texto fica em `src/components/HistoryStory.tsx` (objeto `T`, no topo do arquivo), caso queira ajustar uma palavra. Não precisa de migration.
+
+### Fotos que já vêm na página
+`public/historia/` traz 4 fotos da igreja: a pregação com o nome Recomeçar no telão (capítulo 2), a fachada e o salão do primeiro espaço (capítulo 3) e a família (capítulo 4). Elas aparecem enquanto o admin não enviar outras para o mesmo capítulo; ao enviar fotos novas em Admin → Nossa história, as novas passam a valer no lugar.

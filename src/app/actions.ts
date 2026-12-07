@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { buildMail, sendBulk, siteUrl, type Mail } from "@/lib/email";
 import { allMemberAddresses, ministryAddresses } from "@/lib/audience";
 import { gcalUrl } from "@/lib/ics";
+import { parseHistory, HISTORY_MAX_PHOTOS } from "@/lib/history";
 import { getSession, requireAdmin, requireFinance, requireUser } from "@/lib/auth";
 import { uploadImage } from "@/lib/upload";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -237,6 +238,27 @@ export async function saveSettings(fd: FormData) { return guard(async () => {
   const { sb } = await requireAdmin(); const accent = s(fd, "accent_color");
   const rows = [{ key: "church_name", value: s(fd, "church_name") || "Recomeçar Church" }, { key: "welcome_message", value: s(fd, "welcome_message") }, { key: "accent_color", value: /^#[0-9a-f]{6}$/i.test(accent) ? accent : "#9A9A9A" }];
   const { error } = await sb.from("app_settings").upsert(rows); dbErr(error); revalidatePath("/", "layout");
+}); }
+
+// ---------- NOSSA HISTÓRIA (fotos dos capítulos) ----------
+const HIST_BASE = () => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/historia/`;
+async function readHistory(sb: any) { const { data } = await sb.from("app_settings").select("value").eq("key", "history_photos").maybeSingle(); return parseHistory(data?.value); }
+export async function saveHistoryPhotos(chapter: number, urls: string[]) { return guard(async () => {
+  const { sb } = await requireAdmin(); if (!Number.isInteger(chapter) || chapter < 1 || chapter > 7) throw new Error("Capítulo inválido.");
+  const ok = (Array.isArray(urls) ? urls : []).filter((u) => typeof u === "string" && u.startsWith(HIST_BASE()));
+  if (!ok.length) throw new Error("Nenhuma foto válida foi enviada.");
+  const cur = await readHistory(sb); const list = [...(cur[String(chapter)] ?? []), ...ok];
+  if (list.length > HISTORY_MAX_PHOTOS) throw new Error(`Cada capítulo aceita até ${HISTORY_MAX_PHOTOS} fotos. Remova alguma antes de enviar mais.`);
+  cur[String(chapter)] = list;
+  const { error } = await sb.from("app_settings").upsert({ key: "history_photos", value: JSON.stringify(cur) }); dbErr(error);
+  revalidatePath("/historia"); revalidatePath("/admin/historia");
+}); }
+export async function removeHistoryPhoto(chapter: number, url: string) { return guard(async () => {
+  const { sb } = await requireAdmin(); const cur = await readHistory(sb); const k = String(chapter);
+  cur[k] = (cur[k] ?? []).filter((u) => u !== url);
+  const { error } = await sb.from("app_settings").upsert({ key: "history_photos", value: JSON.stringify(cur) }); dbErr(error);
+  if (url.startsWith(HIST_BASE())) await sb.storage.from("media").remove([`historia/${url.slice(HIST_BASE().length)}`]); // apaga o arquivo também (se falhar, não tem problema)
+  revalidatePath("/historia"); revalidatePath("/admin/historia");
 }); }
 
 // ---------- FINANCEIRO ----------
