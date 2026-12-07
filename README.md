@@ -6,7 +6,7 @@ Next.js 14 (App Router) + TypeScript + Tailwind + Supabase (Auth, Postgres, Stor
 1. Crie um projeto em supabase.com.
 2. No **SQL Editor**, rode `supabase/migrations/0001_schema.sql` e depois `0003_seguranca_aprovacoes.sql` (projeto novo).
    **Banco que já foi criado com a versão antiga?** Rode só `supabase/migrations/0002_fix_notify_and_theme.sql` (corrige o erro ao criar eventos/publicações e troca a cor de destaque para cinza). Pode rodar mais de uma vez.
-   **Rode também a `0011_email_e_lembretes.sql`** (opção de e-mail no perfil e controle de lembretes).
+   **Rode também a `0011_email_e_lembretes.sql`** (opção de e-mail no perfil e controle de lembretes) **e a `0012_email_avisos_e_publicacoes.sql`** (e-mail de avisos e publicações).
    **Rode também a `0010_agenda_de_reunioes_para_lideres.sql`** (agenda de reuniões para líderes).
    **Rode também a `0009_ministerio_detalhes_para_lideres.sql`** (só líderes e administradores veem quem respondeu).
    **Rode também a `0008_ministerios.sql`** (ministérios, mural do grupo, reuniões e enquetes).
@@ -112,3 +112,10 @@ Depois de adicionar as variáveis, faça um novo deploy. Plano gratuito da Brevo
 
 ### Fotos que já vêm na página
 `public/historia/` traz 4 fotos da igreja: a pregação com o nome Recomeçar no telão (capítulo 2), a fachada e o salão do primeiro espaço (capítulo 3) e a família (capítulo 4). Elas aparecem enquanto o admin não enviar outras para o mesmo capítulo; ao enviar fotos novas em Admin → Nossa história, as novas passam a valer no lugar.
+
+## 17. E-mail de avisos e publicações da igreja (0012)
+Vale para **Admin → Mural de Avisos** e **Admin → Publicações** (os avisos de ministério continuam como antes).
+- **Ao publicar:** a caixa *Avisar todos os membros por e-mail* vem marcada. Ao salvar, todos os membros aprovados recebem o e-mail na hora. Se você agendar a publicação para o futuro, o e-mail sai quando chegar a hora (pelo agendador). Cada item só dispara o e-mail de "novo" uma vez, mesmo se você editar depois. Na lista aparece **E-mail enviado** ou **E-mail pendente**.
+- **Lembretes:** *Publicações* usam a *Data do evento* e o *Horário*; *Avisos* têm o campo opcional *Data e hora do aviso*. Com data preenchida, os membros recebem um lembrete cerca de **1 dia antes** e outro **poucas horas antes** (≈4 h; só se houver horário). Sem data, só o e-mail de "novo".
+- Itens "somente com o link" nunca enviam e-mail. Quem desligou em Perfil não recebe. Criança recebe no e-mail do responsável.
+- **Frequência do agendador:** o `vercel.json` roda 1x por dia (08h de Brasília) — compatível com o plano gratuito da Vercel. Nesse ritmo o lembrete "de poucas horas" só pega eventos do mesmo dia pela manhã. Para ele valer a qualquer hora, rode o agendador a cada hora: no plano Pro troque o `schedule` para `"0 * * * *"`; no plano gratuito, use um serviço gratuito como o cron-job.org chamando `https://SEU-SITE/api/cron/lembretes` de hora em hora com o cabeçalho `Authorization: Bearer SEU_CRON_SECRET`.

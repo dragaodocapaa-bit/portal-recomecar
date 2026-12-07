@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { allMemberAddresses, ministryAddresses } from "@/lib/audience";
 import { buildMail, sendBulk, siteUrl } from "@/lib/email";
+import { runChurchReminders } from "@/lib/churchMail";
 import { gcalUrl } from "@/lib/ics";
 import { fmtDate, fmtTime } from "@/lib/utils";
 
@@ -37,5 +38,7 @@ export async function GET(req: Request) {
     if (!r.skipped) { logs.push({ kind: "lembrete", ref_id: p.id, sent_count: r.sent }); total += r.sent; }
   }
   if (logs.length) await svc.from("email_log").insert(logs);
-  return Response.json({ ok: true, itens: logs.length, emails: total });
+  // avisos e publicações da igreja: "novo" de itens agendados + lembretes de 1 dia e de poucas horas
+  const church = await runChurchReminders(now);
+  return Response.json({ ok: true, itens: logs.length + church.itens, emails: total + church.emails });
 }

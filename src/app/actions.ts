@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { buildMail, sendBulk, siteUrl, type Mail } from "@/lib/email";
 import { allMemberAddresses, ministryAddresses } from "@/lib/audience";
+import { notifyNewIfDue } from "@/lib/churchMail";
 import { gcalUrl } from "@/lib/ics";
 import { parseHistory, HISTORY_MAX_PHOTOS } from "@/lib/history";
 import { getSession, requireAdmin, requireFinance, requireUser } from "@/lib/auth";
@@ -79,10 +80,11 @@ export async function setAccountStatus(id: string, status: "aprovado" | "recusad
 export async function savePost(fd: FormData) { return guard(async () => {
   const { sb, user } = await requireAdmin(); const id = s(fd, "id");
   if (!s(fd, "title")) throw new Error("Informe o título.");
-  const row: Record<string, unknown> = { title: s(fd, "title"), description: nz(s(fd, "description")), category: s(fd, "category") || "Geral", event_date: nz(s(fd, "event_date")), event_time: nz(s(fd, "event_time")), cta_label: nz(s(fd, "cta_label")), cta_url: nz(s(fd, "cta_url")), featured: fd.get("featured") === "on", visibility: s(fd, "visibility") === "link" ? "link" : "membros", published_at: s(fd, "published_at") ? brtToIso(s(fd, "published_at")) : new Date().toISOString() };
+  const row: Record<string, unknown> = { title: s(fd, "title"), description: nz(s(fd, "description")), category: s(fd, "category") || "Geral", event_date: nz(s(fd, "event_date")), event_time: nz(s(fd, "event_time")), cta_label: nz(s(fd, "cta_label")), cta_url: nz(s(fd, "cta_url")), featured: fd.get("featured") === "on", visibility: s(fd, "visibility") === "link" ? "link" : "membros", notify_email: fd.get("notify_email") === "on", published_at: s(fd, "published_at") ? brtToIso(s(fd, "published_at")) : new Date().toISOString() };
   const url = row.cta_url as string | null; if (url && !/^https?:\/\//i.test(url)) throw new Error("O link do botão deve começar com http:// ou https://");
   const img = await uploadImage(sb, file(fd, "cover"), "posts"); if (img) row.cover_url = img;
-  const { error } = id ? await sb.from("posts").update(row).eq("id", id) : await sb.from("posts").insert({ ...row, created_by: user.id }); dbErr(error);
+  let pid = id; if (id) { const { error } = await sb.from("posts").update(row).eq("id", id); dbErr(error); } else { const { data, error } = await sb.from("posts").insert({ ...row, created_by: user.id }).select("id").single(); dbErr(error); pid = data!.id; }
+  await notifyNewIfDue("posts", pid); // e-mail para todos os membros, se marcado (publicação agendada: o cron envia na hora certa)
   revalidatePath("/dashboard"); revalidatePath("/admin/publicacoes"); return { redirect: "/admin/publicacoes" };
 }); }
 export async function deletePost(id: string) { return guard(async () => { const { sb } = await requireAdmin(); const { error } = await sb.from("posts").delete().eq("id", id); dbErr(error); revalidatePath("/dashboard"); revalidatePath("/admin/publicacoes"); }); }
@@ -90,9 +92,10 @@ export async function deletePost(id: string) { return guard(async () => { const 
 // ---------- AVISOS ----------
 export async function saveAnnouncement(fd: FormData) { return guard(async () => {
   const { sb, user } = await requireAdmin(); const id = s(fd, "id"); if (!s(fd, "title")) throw new Error("Informe o título.");
-  const row: Record<string, unknown> = { title: s(fd, "title"), body: nz(s(fd, "body")), category: s(fd, "category") || "Geral", priority: s(fd, "priority") || "normal", pinned: fd.get("pinned") === "on", visibility: s(fd, "visibility") === "link" ? "link" : "membros", published_at: s(fd, "published_at") ? brtToIso(s(fd, "published_at")) : new Date().toISOString(), expires_at: s(fd, "expires_at") ? brtToIso(s(fd, "expires_at")) : null };
+  const row: Record<string, unknown> = { title: s(fd, "title"), body: nz(s(fd, "body")), category: s(fd, "category") || "Geral", priority: s(fd, "priority") || "normal", pinned: fd.get("pinned") === "on", visibility: s(fd, "visibility") === "link" ? "link" : "membros", notify_email: fd.get("notify_email") === "on", event_at: s(fd, "event_at") ? brtToIso(s(fd, "event_at")) : null, published_at: s(fd, "published_at") ? brtToIso(s(fd, "published_at")) : new Date().toISOString(), expires_at: s(fd, "expires_at") ? brtToIso(s(fd, "expires_at")) : null };
   const img = await uploadImage(sb, file(fd, "image"), "avisos"); if (img) row.image_url = img;
-  const { error } = id ? await sb.from("announcements").update(row).eq("id", id) : await sb.from("announcements").insert({ ...row, created_by: user.id }); dbErr(error);
+  let aid = id; if (id) { const { error } = await sb.from("announcements").update(row).eq("id", id); dbErr(error); } else { const { data, error } = await sb.from("announcements").insert({ ...row, created_by: user.id }).select("id").single(); dbErr(error); aid = data!.id; }
+  await notifyNewIfDue("announcements", aid); // e-mail para todos os membros, se marcado (aviso agendado: o cron envia na hora certa)
   revalidatePath("/dashboard"); revalidatePath("/avisos"); revalidatePath("/admin/avisos"); return { redirect: "/admin/avisos" };
 }); }
 export async function deleteAnnouncement(id: string) { return guard(async () => { const { sb } = await requireAdmin(); const { error } = await sb.from("announcements").delete().eq("id", id); dbErr(error); revalidatePath("/avisos"); revalidatePath("/admin/avisos"); }); }
