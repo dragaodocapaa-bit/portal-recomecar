@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { myMinistryMeetings } from "@/lib/ministryEvents";
 import { Users, CalendarDays, Pin } from "lucide-react";
 import { requireUser } from "@/lib/auth";
@@ -41,14 +40,6 @@ export default async function Dashboard() {
         <h1 className="mt-1 text-3xl md:text-4xl">{greet}, {profile.full_name.split(" ")[0]}.</h1>
         <p className="mt-1 max-w-xl text-ink/70">{welcome.data?.value}</p>
       </section>
-
-      <Link href="/historia" className="group relative block overflow-hidden rounded-2xl bg-[#07070a] p-6 text-white shadow-soft md:p-8">
-        <span aria-hidden className="absolute -right-10 -top-16 h-56 w-56 rounded-full opacity-30 blur-3xl" style={{ background: "radial-gradient(closest-side, rgba(255,214,150,.9), transparent)" }} />
-        <div className="relative flex items-center justify-between gap-4">
-          <div><Image src="/logo.png" alt="Recomeçar Church" width={925} height={341} className="mb-4 h-auto w-32 opacity-90" /><h2 className="text-2xl md:text-3xl">Nossa História</h2>
-            <p className="mt-1 max-w-md text-sm text-white/65">Conheça como tudo começou, em uma conversa simples com um grande propósito.</p></div>
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/30 transition group-hover:bg-white group-hover:text-black">→</span></div>
-      </Link>
 
       <section className="grid grid-cols-2 gap-3">
         {[...(isAdmin ? [[Users, "Membros", stats?.members]] : []), [CalendarDays, "Próximos eventos", upcoming.length]].map(([I, l, v]: any) => (
