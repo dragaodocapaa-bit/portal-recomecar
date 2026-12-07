@@ -1,7 +1,13 @@
 // SOMENTE SERVIDOR. Envio de e-mails pela API da Brevo (a mesma do SMTP do Supabase).
 // Variáveis: BREVO_API_KEY (chave de API da Brevo), EMAIL_FROM (remetente verificado), EMAIL_FROM_NAME (opcional).
-export const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL
-  || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+// Endereço público do site. Ignora "localhost" quando o site está na Vercel (e-mail com localhost não abre a logo nem os links).
+export const siteUrl = () => {
+  const env = (process.env.NEXT_PUBLIC_SITE_URL || "").trim().replace(/\/$/, ""); const local = !env || /localhost|127\.0\.0\.1/i.test(env);
+  if (!local) return env;
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return env || "http://localhost:3000";
+};
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 export type Mail = { subject: string; html: string; text: string };
 
@@ -10,7 +16,7 @@ export function buildMail(o: { subject: string; tag: string; title: string; line
   const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#f3f3f1;font-family:Arial,Helvetica,sans-serif;color:#111">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f3f1;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:14px;overflow:hidden">
-<tr><td style="padding:22px 24px 8px"><img src="${base}/logo-dark.png" alt="Recomeçar Church" width="150" style="display:block;height:auto;border:0"></td></tr>
+<tr><td align="center" bgcolor="#222222" style="background:#222222;padding:22px 24px"><img src="${base}/logo.png" alt="Recomeçar Church" width="170" style="display:block;margin:0 auto;height:auto;border:0;color:#fff;font-size:20px;font-weight:bold;font-family:Arial,Helvetica,sans-serif"></td></tr>
 <tr><td style="padding:8px 24px 0"><span style="display:inline-block;background:#111;color:#fff;font-size:11px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;padding:3px 9px;border-radius:6px">${esc(o.tag)}</span>
 <h1 style="margin:12px 0 6px;font-size:22px;line-height:1.25">${esc(o.title)}</h1></td></tr>
 ${o.lines?.length ? `<tr><td style="padding:6px 24px"><div style="background:#f3f3f1;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.7">${o.lines.map(esc).join("<br>")}</div></td></tr>` : ""}
