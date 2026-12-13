@@ -6,6 +6,7 @@ Next.js 14 (App Router) + TypeScript + Tailwind + Supabase (Auth, Postgres, Stor
 1. Crie um projeto em supabase.com.
 2. No **SQL Editor**, rode `supabase/migrations/0001_schema.sql` e depois `0003_seguranca_aprovacoes.sql` (projeto novo).
    **Banco que já foi criado com a versão antiga?** Rode só `supabase/migrations/0002_fix_notify_and_theme.sql` (corrige o erro ao criar eventos/publicações e troca a cor de destaque para cinza). Pode rodar mais de uma vez.
+   **Rode também a `0013_dizimos_e_arquivos.sql`** (registro de dízimos e a área de Arquivos da administração; cria o bucket privado `arquivos`). Pode rodar mais de uma vez.
    **Rode também a `0011_email_e_lembretes.sql`** (opção de e-mail no perfil e controle de lembretes) **e a `0012_email_avisos_e_publicacoes.sql`** (e-mail de avisos e publicações).
    **Rode também a `0010_agenda_de_reunioes_para_lideres.sql`** (agenda de reuniões para líderes).
    **Rode também a `0009_ministerio_detalhes_para_lideres.sql`** (só líderes e administradores veem quem respondeu).
@@ -120,3 +121,20 @@ Vale para **Admin → Mural de Avisos** e **Admin → Publicações** (os avisos
 - **Lembretes:** *Publicações* usam a *Data do evento* e o *Horário*; *Avisos* têm o campo opcional *Data e hora do aviso*. Com data preenchida, os membros recebem um lembrete cerca de **1 dia antes** e outro **poucas horas antes** (≈4 h; só se houver horário). Sem data, só o e-mail de "novo".
 - Itens "somente com o link" nunca enviam e-mail. Quem desligou em Perfil não recebe. Criança recebe no e-mail do responsável.
 - **Frequência do agendador:** o `vercel.json` roda 1x por dia (08h de Brasília) — compatível com o plano gratuito da Vercel. Nesse ritmo o lembrete "de poucas horas" só pega eventos do mesmo dia pela manhã. Para ele valer a qualquer hora, rode o agendador a cada hora: no plano Pro troque o `schedule` para `"0 * * * *"`; no plano gratuito, use um serviço gratuito como o cron-job.org chamando `https://SEU-SITE/api/cron/lembretes` de hora em hora com o cabeçalho `Authorization: Bearer SEU_CRON_SECRET`.
+
+## 18. Dízimos (0013)
+Admin → **Dízimos** (também há o botão *Dízimos* em Membros). **Só administradores com permissão financeira** veem e registram (mesma regra do Financeiro, garantida pelo banco).
+- **Registro do mês:** escolha o mês; cada membro ativo aparece com o campo de valor. Digite (ex.: `150`, `150,50`, `1.250,00`) e toque em **Registrar**. Para corrigir, altere e toque em **Atualizar**; **Remover** apaga o lançamento. Há um registro por membro e por mês, busca por nome e filtro *Dizimaram / Não dizimaram*. Não aceita mês futuro.
+- **Comparativos:** escolha o período (só o mês, 3, 6, 9 ou 12 meses) e, se quiser, um segundo mês em *Comparar com o mês*. Mostra arrecadado, dizimistas, quem não dizimou, adesão (%), média por dizimista e variação em relação ao mês anterior, gráfico de evolução, tabela de cada dizimista por mês e a lista de quem mudou entre dois meses.
+- **PDF e Excel** seguem exatamente o período escolhido na tela.
+- **Relatórios → Relatório de Membros:** para quem tem permissão financeira aparece o bloco *Dízimos* (mês à escolha, quem dizimou e quem não dizimou, evolução de 6 meses), e o PDF do relatório de membros inclui essas tabelas. Quem não tem a permissão não vê nada disso, nem no PDF.
+- **Ficha do membro** (Admin → Membros → Ver / editar): histórico dos últimos 12 meses.
+- Contam como "não dizimaram" os membros **ativos e aprovados**, exceto contas de criança (menores de 12 anos). Se uma conta for excluída, o histórico e os totais continuam (fica o nome do registro, marcado "inativo").
+- O registro de dízimos é separado do Financeiro: não cria lançamento de receita automaticamente. A auditoria dos dízimos só é visível para quem tem permissão financeira.
+
+## 19. Arquivos da administração (0013)
+Admin → **Arquivos**: pastas e subpastas para guardar relatórios exportados (financeiro, membros, dízimos…) e outros documentos. Só administradores acessam.
+- **Nova pasta** (dentro da pasta aberta), **enviar arquivos** (arrastar ou escolher; vários de uma vez), **Baixar**, **Mover** e **Excluir** (arquivo ou pasta inteira, com confirmação).
+- Aceita PDF, Word, Excel, PowerPoint, CSV, TXT, ZIP e imagens, até **25 MB** por arquivo.
+- **Somente financeiro:** quem tem permissão financeira pode marcar uma pasta como restrita; só essas pessoas a veem, e as subpastas/arquivos dentro herdam a restrição. Um arquivo restrito só pode ser movido para outra pasta restrita. A restrição não pode ser alterada depois de criada (crie outra pasta).
+- Os arquivos ficam num bucket **privado** (`arquivos`). O envio vai direto do navegador por um link temporário e o download usa um link que vale 60 segundos, gerado pelo servidor depois de conferir a permissão. Exige `SUPABASE_SERVICE_ROLE_KEY` (já necessária ao projeto).

@@ -5,6 +5,9 @@ type RGB = [number, number, number];
 const INK: RGB = [17, 17, 17], GRAY: RGB = [105, 105, 105], LINE: RGB = [205, 205, 205], SOFT: RGB = [245, 245, 245], HEAD: RGB = [38, 38, 38];
 const TZ = "America/Sao_Paulo"; const M = 15; const W = 210;
 
+// Número, valor em reais ("1.250,00", "R$ 50,00"), porcentagem ("+3,2%") ou traço: a coluna inteira fica alinhada à direita.
+const isNumLike = (v: string | number) => typeof v === "number" || /^[−+-]?\s*(R\$[\s\u00a0]*)?[\d.,]+\s*(%|p\.p\.)?$/.test(String(v)) || /^[-–—]$/.test(String(v));
+
 async function loadLogo(): Promise<string | null> {
   try {
     const blob = await (await fetch("/logo-dark.png")).blob();
@@ -47,7 +50,7 @@ export async function buildReportPdf(spec: ReportSpec) {
     if (y > 250) { doc.addPage(); y = 24; }
     doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...INK); doc.text(s.heading, M, y);
     // colunas só com números ficam alinhadas à direita (cabeçalho e rodapé junto)
-    const num = s.head.map((_, c) => s.rows.length > 0 && s.rows.every((r) => typeof r[c] === "number"));
+    const num = s.head.map((_, c) => s.rows.length > 0 && s.rows.every((r) => isNumLike(r[c])));
     autoTable(doc, { ...base, startY: y + 3, head: [s.head], body: s.rows.map((r) => r.map(String)), ...(s.foot ? { foot: [s.foot.map(String)], showFoot: "lastPage" as const } : {}),
       columnStyles: Object.fromEntries(num.map((n, c) => [c, n ? { halign: "right" as const } : {}])),
       didParseCell: (d: any) => { if (d.section !== "body" && num[d.column.index]) d.cell.styles.halign = "right"; } });

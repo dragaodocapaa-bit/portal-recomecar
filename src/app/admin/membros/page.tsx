@@ -5,7 +5,7 @@ import { setMemberActive, deleteAccount } from "@/app/actions";
 import { fmtDate, isChildProfile } from "@/lib/utils";
 const PAGE = 20;
 export default async function Page({ searchParams: sp }: { searchParams: { q?: string; tipo?: string; de?: string; ate?: string; p?: string } }) {
-  const { sb, user } = await requireAdmin(); const page = Math.max(1, Number(sp.p) || 1);
+  const { sb, user, canFinance } = await requireAdmin(); const page = Math.max(1, Number(sp.p) || 1);
   let q = sb.from("profiles").select("*", { count: "exact" }).order("full_name").range((page - 1) * PAGE, page * PAGE - 1);
   if (sp.q) q = q.ilike("full_name", `%${sp.q.replace(/[%,]/g, "")}%`);
   if (sp.tipo === "M" || sp.tipo === "F") q = q.eq("gender", sp.tipo);
@@ -16,7 +16,7 @@ export default async function Page({ searchParams: sp }: { searchParams: { q?: s
   const qs = (n: number) => new URLSearchParams({ ...(sp.q && { q: sp.q }), ...(sp.tipo && { tipo: sp.tipo }), ...(sp.de && { de: sp.de }), ...(sp.ate && { ate: sp.ate }), p: String(n) }).toString();
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl">Membros <span className="text-lg text-ink/50">({count ?? 0})</span></h1><a href="/admin/export/members" className="btn-ghost">Exportar Excel</a></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl">Membros <span className="text-lg text-ink/50">({count ?? 0})</span></h1><div className="flex flex-wrap gap-2">{canFinance && <Link href="/admin/dizimos" className="btn-ghost">Dízimos</Link>}<a href="/admin/export/members" className="btn-ghost">Exportar Excel</a></div></div>
       <form className="card grid gap-3 p-4 sm:grid-cols-5"><input name="q" defaultValue={sp.q} placeholder="Buscar por nome" className="input sm:col-span-2" />
         <select name="tipo" defaultValue={sp.tipo ?? ""} className="input"><option value="">Todos</option><option value="M">Homens</option><option value="F">Mulheres</option><option value="crianca">Crianças</option></select>
         <input type="date" name="de" defaultValue={sp.de} className="input" aria-label="Cadastrados a partir de" /><input type="date" name="ate" defaultValue={sp.ate} className="input" aria-label="Cadastrados até" />
