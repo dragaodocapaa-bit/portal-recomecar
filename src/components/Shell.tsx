@@ -2,7 +2,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Home, CalendarDays, Megaphone, Cake, User, Users, Newspaper, LayoutDashboard, Wallet, BarChart3, Settings, LogOut, Bell, ShieldCheck, Contact, ArrowLeft, UserCheck, HeartHandshake, BookOpen, Coins, FolderOpen } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -15,7 +15,15 @@ function NotificationsBell({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<{ id: string; title: string; body: string | null; link: string | null; created_at: string }[]>([]);
   const [read, setRead] = useState<Set<string>>(new Set());
-  const sb = supabaseBrowser(); const router = useRouter();
+  const sb = supabaseBrowser(); const router = useRouter(); const path = usePathname(); const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { setOpen(false); }, [path]); // trocou de página: fecha o menu
+  useEffect(() => { // toque fora ou tecla Esc fecha o menu (no celular ele ficava aberto por cima do conteúdo)
+    if (!open) return;
+    const out = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", out); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", esc); };
+  }, [open]);
   const load = async () => {
     const [n, r] = await Promise.all([
       sb.from("notifications").select("*").order("created_at", { ascending: false }).limit(15),
@@ -31,21 +39,21 @@ function NotificationsBell({ userId }: { userId: string }) {
     setRead((s) => new Set([...Array.from(s), ...ids]));
   };
   return (
-    <div className="relative">
-      <button aria-label="Notificações" onClick={() => setOpen(!open)} className="relative grid h-10 w-10 place-items-center rounded-full border border-line bg-white transition hover:bg-pine-soft">
+    <div ref={box} className="sm:relative">
+      <button aria-label="Notificações" aria-expanded={open} onClick={() => setOpen(!open)} className="relative grid h-10 w-10 place-items-center rounded-full border border-line bg-white transition hover:bg-pine-soft">
         <Bell size={18} />{unread.length > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-dawn px-1 text-[11px] font-bold text-ink">{unread.length}</span>}
       </button>
       {open && (
-        <div className="card absolute right-0 z-50 mt-2 w-[min(92vw,22rem)] overflow-hidden">
+        <div className="card absolute inset-x-3 top-full z-50 mt-2 overflow-hidden sm:inset-x-auto sm:right-0 sm:w-[22rem]">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <p className="font-display text-base">Notificações</p>
             {unread.length > 0 && <button className="text-sm font-semibold text-pine" onClick={() => mark(unread.map((i) => i.id))}>Marcar todas como lidas</button>}
           </div>
-          <div className="max-h-96 overflow-y-auto">
+          <div className="max-h-[min(24rem,65dvh)] overflow-y-auto overscroll-contain">
             {items.length === 0 && <p className="px-4 py-8 text-center text-sm text-ink/60">Nada por aqui ainda. Novos avisos e eventos aparecem nesta lista.</p>}
             {items.map((i) => (
-              <button key={i.id} onClick={() => { mark([i.id]); setOpen(false); if (i.link) router.push(i.link); }}
-                className={`block w-full border-b border-line/60 px-4 py-3 text-left text-sm last:border-0 hover:bg-mist ${read.has(i.id) ? "text-ink/60" : "font-medium"}`}>
+              <button key={i.id} onClick={() => { mark([i.id]); setOpen(false); if (i.link) { if (i.link === path) router.refresh(); else router.push(i.link); } }}
+                className={`block w-full break-words border-b border-line/60 px-4 py-3 text-left text-sm last:border-0 hover:bg-mist ${read.has(i.id) ? "text-ink/60" : "font-medium"}`}>
                 {i.title}{i.body && <span className="mt-0.5 block text-xs font-normal text-ink/60">{i.body}</span>}
               </button>
             ))}
