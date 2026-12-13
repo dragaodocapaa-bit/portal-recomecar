@@ -26,6 +26,6 @@ export default async function Page({ params }: { params: { id: string } }) {
       {tithes && (
         <section className="card p-5"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl">Dízimos (últimos 12 meses)</h2><p className="text-sm text-ink/60">{tMap.size} de 12 meses · total {brl(tTotal)}</p></div>
           <Link href={`/admin/dizimos?mes=${cur}&q=${encodeURIComponent(m.full_name)}`} className="btn-ghost">Registrar / editar</Link></div>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">{keys.map((k) => <Link key={k} href={`/admin/dizimos?mes=${k}&q=${encodeURIComponent(m.full_name)}`} title={longLabel(k)} className={`rounded-xl border p-3 text-center text-sm ${tMap.has(k) ? "border-pine/30 bg-pine-soft" : "border-line bg-white text-ink/50"}`}><span className="block text-xs">{shortLabel(k)}</span><b className="block">{tMap.has(k) ? brl(tMap.get(k)!) : "-"}</b></Link>)}</div></section>)}
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">{keys.map((k) => <Link key={k} href={`/admin/dizimos?mes=${k}&q=${encodeURIComponent(m.full_name)}`} title={longLabel(k)} className={`rounded-xl border p-3 text-center text-sm ${tMap.has(k) ? "border-pine/30 bg-pine-soft" : "border-line bg-white text-ink/50"}`}><span className="block text-xs">{shortLabel(k)}</span><b className="block text-[13px] sm:text-sm">{tMap.has(k) ? brl(tMap.get(k)!) : "-"}</b></Link>)}</div></section>)}
     </div>);
 }

@@ -60,6 +60,7 @@ export function Shell({ nav, user, churchName, children, area, isAdmin }: {
   nav: NavItem[]; user: { id: string; name: string; email: string; avatar: string | null }; churchName: string; children: ReactNode; area: "member" | "admin"; isAdmin?: boolean;
 }) {
   const path = usePathname(); const router = useRouter(); const [menu, setMenu] = useState(false);
+  useEffect(() => { document.querySelector('[data-bottom-nav] [data-active="true"]')?.scrollIntoView({ inline: "center", block: "nearest" }); }, [path]);
   const active = (h: string) => (h === "/admin" || h === "/dashboard" ? path === h : path.startsWith(h));
   const logout = async () => { await supabaseBrowser().auth.signOut(); router.push("/login"); router.refresh(); };
   return (
@@ -100,9 +101,9 @@ export function Shell({ nav, user, churchName, children, area, isAdmin }: {
         </header>
         <motion.main key={path} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">{children}</motion.main>
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav data-bottom-nav className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {nav.slice(0, area === "admin" ? 16 : 8).map((n) => { const I = ICONS[n.icon]; const a = active(n.href); return (
-          <Link key={n.href} href={n.href} className={`flex min-w-[4.5rem] flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] ${a ? "font-semibold text-pine" : "text-ink/60"}`}>
+          <Link key={n.href} href={n.href} data-active={a ? "true" : undefined} className={`flex min-w-[4.5rem] flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] ${a ? "font-semibold text-pine" : "text-ink/60"}`}>
             <span className="relative"><I size={21} />{!!n.badge && <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-dawn px-1 text-[10px] font-bold text-ink">{n.badge}</span>}</span>{n.label}</Link>); })}
         {isAdmin && area === "member" && <Link href="/admin" className="flex min-w-[4.5rem] flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] text-ink/60"><ShieldCheck size={21} />Admin</Link>}
       </nav>

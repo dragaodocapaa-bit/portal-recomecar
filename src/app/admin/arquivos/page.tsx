@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: { pasta?: s
 
       <nav aria-label="Caminho" className="flex flex-wrap items-center gap-1 text-sm">
         <Link href="/admin/arquivos" className={`flex items-center gap-1 rounded-lg px-2 py-1 font-semibold hover:bg-pine-soft ${!cur ? "text-pine" : "text-ink/70"}`}><FolderOpen size={16} />Arquivos</Link>
-        {crumbs.map((c, i) => <span key={c.id} className="flex items-center gap-1"><ChevronRight size={14} className="text-ink/40" /><Link href={`?pasta=${c.id}`} className={`rounded-lg px-2 py-1 hover:bg-pine-soft ${i === crumbs.length - 1 ? "font-semibold text-pine" : "text-ink/70"}`}>{c.name}</Link></span>)}
+        {crumbs.map((c, i) => <span key={c.id} className="flex items-center gap-1"><ChevronRight size={14} className="text-ink/40" /><Link href={`?pasta=${c.id}`} className={`inline-block max-w-[11rem] truncate rounded-lg px-2 py-1 align-bottom hover:bg-pine-soft ${i === crumbs.length - 1 ? "font-semibold text-pine" : "text-ink/70"}`}>{c.name}</Link></span>)}
       </nav>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
@@ -64,10 +64,10 @@ export default async function Page({ searchParams }: { searchParams: { pasta?: s
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-mist text-ink/70"><I size={20} /></span>
               <div className="min-w-0 flex-1"><p className="truncate font-semibold">{f.name}</p>
                 <p className="text-xs text-ink/60">{size(Number(f.size_bytes))} · {fmtDate(f.created_at)}{f.created_by && who.get(f.created_by) ? ` · por ${who.get(f.created_by)}` : ""}</p>{f.finance_only && <Lk />}</div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 <DownloadButton id={f.id} name={f.name} />
                 <details className="relative"><summary className="btn-ghost !py-2 cursor-pointer list-none">Mover</summary>
-                  <div className="card absolute right-0 z-20 mt-2 w-72 max-w-[80vw] p-3 shadow-lg">
+                  <div className="card z-20 p-3 shadow-lg max-sm:fixed max-sm:inset-x-3 max-sm:bottom-24 sm:absolute sm:right-0 sm:mt-2 sm:w-72">
                     <ActionForm action={moveFile} success="Arquivo movido" className="space-y-2"><input type="hidden" name="id" value={f.id} />
                       <select name="folder_id" className="input" defaultValue="" aria-label="Mover para">{!f.finance_only && cur && <option value="">Arquivos (raiz)</option>}{targets.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
                       <Submit className="btn w-full">Mover para cá</Submit></ActionForm></div></details>

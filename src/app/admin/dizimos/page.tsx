@@ -112,12 +112,12 @@ export default async function Page({ searchParams: sp }: { searchParams: SP }) {
       </form>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        {kpis.map(([l, v, hint]) => <div key={l} className="card p-4"><p className="font-display text-2xl">{v}</p><p className="text-xs text-ink/60">{l}</p>{hint && <p className="mt-1 text-[11px] text-ink/50">{hint}</p>}</div>)}
+        {kpis.map(([l, v, hint]) => <div key={l} className="card p-4"><p className="break-words font-display text-xl sm:text-2xl">{v}</p><p className="text-xs text-ink/60">{l}</p>{hint && <p className="mt-1 text-[11px] text-ink/50">{hint}</p>}</div>)}
       </div>
 
-      <div className="flex gap-2 border-b border-line">
+      <div className="-mx-4 flex gap-2 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0">
         {([["registro", "Registro do mês"], ["analise", "Comparativos"]] as const).map(([k, l]) =>
-          <Link key={k} href={`?${qs({ aba: k, p: null })}`} className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold ${aba === k ? "border-pine text-pine" : "border-transparent text-ink/60 hover:text-ink"}`}>{l}</Link>)}
+          <Link key={k} href={`?${qs({ aba: k, p: null })}`} className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold ${aba === k ? "border-pine text-pine" : "border-transparent text-ink/60 hover:text-ink"}`}>{l}</Link>)}
       </div>
 
       {aba === "registro" ? (
@@ -131,16 +131,16 @@ export default async function Page({ searchParams: sp }: { searchParams: SP }) {
           <p className="text-sm text-ink/60">Registrando dízimos de <b>{longLabel(mes)}</b>. Digite o valor e toque em Registrar; para corrigir, altere o valor e toque em Atualizar.</p>
           {shown.length === 0 ? <Empty title="Nenhum membro encontrado" hint="Ajuste a busca ou o filtro. Só aparecem membros ativos e aprovados." /> : (
             <ul className="card divide-y divide-line">{shown.map((m) => { const row = byMember.get(m.id); return (
-              <li key={m.id} className="flex flex-wrap items-center gap-3 p-4">
-                <Avatar src={m.avatar_url} name={m.full_name} size={44} />
-                <div className="min-w-0 flex-1"><p className="truncate font-semibold">{m.full_name}</p>
-                  {row ? <span className="chip">Dizimou · {brl(row.amount)}</span> : <span className="chip !bg-red-50 !text-red-800">Não dizimou</span>}</div>
-                <ActionForm key={`${m.id}-${row?.amount ?? "novo"}`} action={saveTithe} success={row ? "Valor atualizado" : "Dízimo registrado"} className="flex items-center gap-2">
+              <li key={m.id} className="grid gap-3 p-4 sm:flex sm:flex-wrap sm:items-center">
+                <div className="flex min-w-0 items-center gap-3 sm:flex-1"><Avatar src={m.avatar_url} name={m.full_name} size={44} />
+                  <div className="min-w-0 flex-1"><p className="truncate font-semibold">{m.full_name}</p>
+                    {row ? <span className="chip">Dizimou · {brl(row.amount)}</span> : <span className="chip !bg-red-50 !text-red-800">Não dizimou</span>}</div></div>
+                <div className="flex w-full items-center gap-2 sm:w-auto"><ActionForm key={`${m.id}-${row?.amount ?? "novo"}`} action={saveTithe} success={row ? "Valor atualizado" : "Dízimo registrado"} className="flex flex-1 items-center gap-2 sm:flex-none">
                   <input type="hidden" name="member_id" value={m.id} /><input type="hidden" name="mes" value={mes} />
-                  <input name="amount" required inputMode="decimal" placeholder="Valor (R$)" defaultValue={row ? moneyInput(row.amount) : ""} className="input !w-32" aria-label={`Valor do dízimo de ${m.full_name}`} />
-                  <Submit className="btn !py-2.5">{row ? "Atualizar" : "Registrar"}</Submit>
+                  <input name="amount" required inputMode="decimal" placeholder="Valor (R$)" defaultValue={row ? moneyInput(row.amount) : ""} className="input min-w-0 flex-1 sm:!w-32 sm:flex-none" aria-label={`Valor do dízimo de ${m.full_name}`} />
+                  <Submit className="btn shrink-0 !py-2.5">{row ? "Atualizar" : "Registrar"}</Submit>
                 </ActionForm>
-                {row && <ConfirmButton action={deleteTithe.bind(null, row.id)} label="Remover" message={`Remover o dízimo de ${m.full_name} em ${longLabel(mes)}?`} success="Registro removido" />}
+                {row && <ConfirmButton action={deleteTithe.bind(null, row.id)} label="Remover" message={`Remover o dízimo de ${m.full_name} em ${longLabel(mes)}?`} success="Registro removido" className="btn-danger shrink-0" />}</div>
               </li>); })}</ul>)}
           {pages > 1 && <div className="flex items-center justify-center gap-3 text-sm">{pg > 1 && <Link className="btn-ghost" href={`?${qs({ p: pg - 1 })}`}>Anterior</Link>}<span>Página {pg} de {pages}</span>{pg < pages && <Link className="btn-ghost" href={`?${qs({ p: pg + 1 })}`}>Próxima</Link>}</div>}
         </section>
@@ -148,10 +148,18 @@ export default async function Page({ searchParams: sp }: { searchParams: SP }) {
         <div className="space-y-6">
           <section className="card p-5"><h2 className="mb-2 text-xl">Evolução do que foi arrecadado</h2><TitheBars data={stats.map((s) => ({ label: s.label, value: s.total, payers: s.payers }))} /></section>
 
-          <section className="card overflow-x-auto p-5"><h2 className="mb-3 text-xl">Comparativo mês a mês</h2>
-            <table className="w-full min-w-[640px] text-sm"><thead><tr className="border-b border-line text-left text-xs uppercase text-ink/60"><th className="py-2 pr-3">Mês</th><th className="pr-3 text-right">Arrecadado</th><th className="pr-3 text-right">Dizimistas</th><th className="pr-3 text-right">Não dizimaram</th><th className="pr-3 text-right">Adesão</th><th className="pr-3 text-right">Média</th><th className="text-right">Variação</th></tr></thead>
+          <section className="card p-4 sm:p-5"><h2 className="mb-3 text-xl">Comparativo mês a mês</h2>
+            <ul className="space-y-2 md:hidden">{[...stats].reverse().map((s) => (
+              <li key={s.key} className={`rounded-xl border p-3 ${s.key === mes ? "border-pine/40 bg-pine-soft" : "border-line"}`}>
+                <div className="flex items-baseline justify-between gap-2"><p className="font-semibold">{longLabel(s.key)}</p><p className="font-display text-lg">{brl(s.total)}</p></div>
+                <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-ink/70">
+                  <div className="flex justify-between"><dt>Dizimistas</dt><dd className="font-semibold text-ink">{s.payers}</dd></div><div className="flex justify-between"><dt>Não dizimaram</dt><dd className="font-semibold text-ink">{s.missing}</dd></div>
+                  <div className="flex justify-between"><dt>Adesão</dt><dd className="font-semibold text-ink">{pctPlain(s.adherence)}</dd></div><div className="flex justify-between"><dt>Média</dt><dd className="font-semibold text-ink">{brl(s.avg)}</dd></div>
+                  <div className="col-span-2 flex justify-between"><dt>Variação vs mês anterior</dt><dd className={`font-semibold ${s.delta === null ? "text-ink/40" : s.delta < 0 ? "text-red-700" : "text-pine"}`}>{pct(s.delta)}</dd></div></dl></li>))}</ul>
+            <div className="hidden overflow-x-auto md:block"><table className="w-full text-sm"><thead><tr className="border-b border-line text-left text-xs uppercase text-ink/60"><th className="py-2 pr-3">Mês</th><th className="pr-3 text-right">Arrecadado</th><th className="pr-3 text-right">Dizimistas</th><th className="pr-3 text-right">Não dizimaram</th><th className="pr-3 text-right">Adesão</th><th className="pr-3 text-right">Média</th><th className="text-right">Variação</th></tr></thead>
               <tbody>{[...stats].reverse().map((s) => <tr key={s.key} className={`border-b border-line/60 ${s.key === mes ? "bg-pine-soft font-semibold" : ""}`}><td className="py-2 pr-3">{longLabel(s.key)}</td><td className="pr-3 text-right">{brl(s.total)}</td><td className="pr-3 text-right">{s.payers}</td><td className="pr-3 text-right">{s.missing}</td><td className="pr-3 text-right">{pctPlain(s.adherence)}</td><td className="pr-3 text-right">{brl(s.avg)}</td>
-                <td className={`text-right ${s.delta === null ? "text-ink/40" : s.delta < 0 ? "text-red-700" : "text-pine"}`}>{pct(s.delta)}</td></tr>)}</tbody></table>
+                <td className={`text-right ${s.delta === null ? "text-ink/40" : s.delta < 0 ? "text-red-700" : "text-pine"}`}>{pct(s.delta)}</td></tr>)}</tbody></table></div>
+            
             <p className="mt-2 text-xs text-ink/50">Variação = comparação com o mês anterior. “Não dizimaram” considera os membros ativos de hoje.</p></section>
 
           {cmp && comp ? (
@@ -165,7 +173,7 @@ export default async function Page({ searchParams: sp }: { searchParams: SP }) {
                 <div><p className="mb-1 text-sm font-semibold">Dizimaram só em {longLabel(comp)} ({cmp.onlyB.length})</p>{cmp.onlyB.length ? <p className="text-sm text-ink/70">{cmp.onlyB.join(", ")}</p> : <p className="text-sm text-ink/50">Ninguém.</p>}</div></div></section>
           ) : <p className="rounded-xl bg-mist px-4 py-3 text-sm text-ink/70">Para comparar dois meses, escolha o segundo mês em <b>Comparar com o mês</b> lá em cima e toque em Aplicar.</p>}
 
-          <section className="card overflow-x-auto p-5"><h2 className="mb-3 text-xl">Dizimistas {per > 1 ? `por mês (${per} meses)` : `de ${longLabel(mes)}`}</h2>
+          <section className="card overflow-x-auto p-5"><h2 className="mb-1 text-xl">Dizimistas {per > 1 ? `por mês (${per} meses)` : `de ${longLabel(mes)}`}</h2>{per > 1 && <p className="mb-3 text-xs text-ink/50 md:hidden">Deslize a tabela para o lado para ver todos os meses.</p>}
             {payers.length === 0 ? <p className="py-6 text-center text-sm text-ink/60">Nenhum dízimo registrado no período.</p> : (
               <table className="w-full text-sm" style={{ minWidth: 220 + win.length * 90 }}><thead><tr className="border-b border-line text-left text-xs uppercase text-ink/60"><th className="sticky left-0 bg-white py-2 pr-3">Nome</th>{win.map((k) => <th key={k} className="pr-3 text-right">{shortLabel(k)}</th>)}{per > 1 && <th className="text-right">Total</th>}</tr></thead>
                 <tbody>{payers.map((l) => <tr key={l.id ?? l.name} className="border-b border-line/60"><td className="sticky left-0 bg-white py-2 pr-3 font-medium">{l.name}{!l.active && <span className="ml-1 text-xs text-ink/50">(inativo)</span>}</td>{win.map((k) => <td key={k} className="pr-3 text-right">{l.byMonth[k] ? brl(l.byMonth[k]) : <span className="text-ink/30">-</span>}</td>)}{per > 1 && <td className="text-right font-semibold">{brl(l.total)}</td>}</tr>)}</tbody>
